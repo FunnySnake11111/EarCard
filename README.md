@@ -93,4 +93,4 @@ cd android
 
 ## 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源——你可以自由使用、修改或自己打包分发，保留原版权声明即可。
+本项目采用 [MIT-0（MIT No Attribution）](LICENSE) 协议——你可以自由使用、修改或重新打包分发，**无需保留原著作权声明和许可声明**。
