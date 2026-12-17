@@ -1,10 +1,12 @@
-<p align="left">
-  <img src="public/favicon.svg" width="56" alt="EarCard 图标" />
+<p align="center">
+  <img src="docs/earcard-banner.png" width="460" alt="EarCard" />
 </p>
 
-# EarCard
+<p align="center">
+  <strong>写耳机听感卡片的小工具</strong> · 纯本地离线 · 一键出 1080px 分享长图
+</p>
 
-写耳机听感卡片的小工具。用来给听过的耳机记一下价格、单元配置、五维听感雷达、评分和短评，排成一张干净的卡片，一键导出成 1080px 宽的高清 PNG 图片拿去发朋友圈、群聊或者贴吧论坛。
+给听过的耳机记一下价格、单元配置、五维听感雷达、评分和短评，排成一张干净的卡片，直接导成 1080px 宽的高清 PNG 图片发朋友圈、群聊或者贴吧论坛。
 
 所有卡片、图片和档案都存在你自己的手机或浏览器本地（IndexedDB），**不用注册，不连服务器，纯离线就能用**。
 
