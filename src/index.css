@@ -1,0 +1,16 @@
+/* 全局基线：应用自己管理浅/深主题，不跟随系统深浅色（否则 WebView 深色下继承到浅色文字） */
+:root {
+  color-scheme: only light;
+  font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #141824;
+  background: #fff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body { margin: 0; background: #fff; color: #141824; }
+#root { min-height: 100svh; }

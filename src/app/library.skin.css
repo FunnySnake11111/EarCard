@@ -1,0 +1,1779 @@
+/*
+ * 卡片库外观皮肤（大卡 B · 精密器材铭牌卡 + 方案 A 溶解遮罩 + 全局自定义配色）
+ */
+.lib.lib {
+  --library-column-width: 480px;
+  --lib-bg: var(--paper, #FAF6EE);
+  --lib-surface: var(--paper-lit, #FFFFFF);
+  --lib-surface-2: var(--ui-surface-2, #EEEAE1);
+  --lib-ink: var(--iron, #141413);
+  --lib-ink-2: var(--ink-2, #5F5C56);
+  --lib-ink-3: var(--ink-3, #8A867E);
+  --lib-accent: var(--signal, #C92A1D);
+  --lib-accent-soft: var(--signal-soft, rgba(201, 42, 29, 0.1));
+  --lib-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  background: var(--lib-bg);
+  color: var(--lib-ink);
+  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* 页头全宽吸顶，内容与单列卡片对齐 */
+.lib .libHead.libHead {
+  gap: 10px;
+  padding-inline: max(16px, calc((100% - var(--library-column-width)) / 2 + 16px));
+  padding-top: max(14px, calc(env(safe-area-inset-top) + 6px));
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  background: var(--lib-head-bg, rgba(250, 246, 238, 0.92));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+
+.lib .libGrid,
+.lib .libEmpty,
+.lib .libToolsSlot,
+.lib .libBrandContextBar,
+.lib .libBrandGroupList,
+.lib .libBrandDirList,
+.lib .libBrandDirHint,
+.lib .libEmptySearch {
+  max-width: var(--library-column-width);
+  margin-inline: auto;
+}
+
+.lib .libGrid.libGrid {
+  gap: 14px;
+}
+
+/* ---- 页头身份条（方向 A · 无框原生页头） ---- */
+.libWho.libWho {
+  gap: 9px;
+  border-radius: 10px;
+  padding: 2px 4px 2px 0;
+  align-items: center;
+}
+.libWhoAv.libWhoAv,
+.libWhoPh.libWhoPh {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--lib-surface-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  box-shadow: none;
+  color: var(--lib-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.lib .libWhoText {
+  gap: 1px;
+}
+.libWhoTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.libTitle.libTitle {
+  font: 800 16px/1.2 system-ui, -apple-system, 'PingFang SC', sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--lib-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib .libWhoChev {
+  width: auto;
+  height: auto;
+  border: 0;
+  transform: none;
+  margin-left: 0;
+  display: inline-flex;
+  align-items: center;
+  color: var(--lib-ink-2);
+  flex: 0 0 auto;
+}
+.libSub.libSub {
+  font: 500 11px/1.3 var(--lib-mono);
+  letter-spacing: 0.01em;
+  color: var(--lib-ink-3);
+}
+
+/* ---- 顶栏右侧动作组：方案 4 轻量「设置」胶囊 + 实心「● 新建」 ---- */
+.libHeadBtns.libHeadBtns {
+  flex: 0 0 auto;
+  gap: 7px;
+}
+.libNew.libNew,
+.libSample.libSample,
+.libGhost.libGhost {
+  border-radius: 99px;
+  border: 1px solid var(--lib-cta-bg, #141413);
+  background: var(--lib-cta-bg, #141413);
+  color: var(--lib-cta-text, #FAF8F4);
+  font: 650 13px/1 system-ui, -apple-system, 'PingFang SC', sans-serif;
+  letter-spacing: 0.01em;
+  height: 36px;
+  padding: 0 13px;
+  cursor: pointer;
+}
+.libNew.libNew,
+.libHeadBtns .libNew.libNew {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 74px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+  transition: transform 0.12s ease, opacity 0.12s ease, background-color 0.2s ease;
+}
+.libNewDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lib-accent);
+  flex: 0 0 auto;
+}
+.libNew.libNew:hover {
+  opacity: 0.9;
+}
+.libNew.libNew:active {
+  transform: scale(0.97);
+  opacity: 0.84;
+}
+
+.libSample.libSample,
+.libGhost.libGhost.libSettingsBtn {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  font: 650 12.5px/1 system-ui, -apple-system, 'PingFang SC', sans-serif;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.libGhost.libGhost.libSettingsBtn[aria-expanded='true'] {
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+  color: var(--lib-accent);
+}
+.libSample.libSample {
+  height: 40px;
+  padding: 0 16px;
+}
+.libSample.libSample:hover,
+.libGhost.libGhost:hover {
+  border-color: var(--signal-border-hover, rgba(201, 42, 29, 0.45));
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+}
+
+/* ---- 空态 ---- */
+.libEmpty.libEmpty {
+  color: var(--lib-ink-2);
+  padding: 56px 24px 32px;
+}
+.libEmptyArt.libEmptyArt {
+  font-size: 0;
+  width: 40px;
+  height: 50px;
+  margin: 0 auto;
+  border-radius: 6px;
+  border: 1.5px solid var(--lib-ink-3);
+  position: relative;
+}
+.libEmptyArt.libEmptyArt::after {
+  content: '';
+  position: absolute;
+  inset: 12px 9px auto 9px;
+  height: 1.5px;
+  background: var(--lib-ink-3);
+  box-shadow: 0 7px 0 var(--lib-ink-3), 0 14px 0 var(--lib-ink-3);
+}
+.libEmptyTitle.libEmptyTitle {
+  margin-top: 14px;
+  font: 700 17px/1.3 system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: var(--lib-ink);
+}
+.libEmptyText.libEmptyText {
+  margin: 8px auto 0;
+  max-width: 280px;
+  font: 400 13px/1.65 system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: var(--lib-ink-2);
+}
+.libEmptyBtns.libEmptyBtns {
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.libEmptyBtns .libNew.libNew,
+.libEmptyBtns .libSample.libSample {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+/* ---- 大卡 B：精密器材铭牌卡 + 方案 A 溶解遮罩 ---- */
+.libCard.libCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 10px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-surface);
+  box-shadow: var(--lib-card-shadow, 0 2px 10px rgba(20, 20, 18, 0.04));
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.2s ease;
+}
+.libCard.libCard:hover {
+  border-color: var(--signal-border-hover, rgba(201, 42, 29, 0.45));
+}
+
+.libDraftRail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: var(--lib-accent);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.libCard.libCard .libCover {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background-color: var(--lib-surface-2);
+  background-size: cover;
+  background-position: center;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.libCardFoot {
+  position: relative;
+  width: 100%;
+}
+.libCardFoot .libBar,
+.libCardFoot .libMeterRail {
+  transition: opacity 0.18s ease;
+}
+.libCardFoot.scrimOpen .libBar,
+.libCardFoot.scrimOpen .libMeterRail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.libBar.libBar {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 9px 12px;
+  background: var(--lib-surface);
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.libTitleCol {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.libBar.libBar .libName {
+  color: var(--lib-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libBar.libBar .libSpec {
+  margin-top: 2px;
+  font-family: var(--lib-mono);
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--lib-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libPriceCol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.libPrice {
+  font-family: var(--lib-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lib-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.libMore.libMore {
+  position: static;
+  pointer-events: auto;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  background: var(--lib-surface-2);
+  color: var(--lib-ink-2);
+  display: inline-grid;
+  place-items: center;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  cursor: pointer;
+}
+.libMore.libMore:hover {
+  border-color: var(--lib-line, rgba(20, 20, 19, 0.16));
+  color: var(--lib-ink);
+}
+
+/* 底部 EQ 评分与归属仪表条 */
+.libMeterRail {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 12px 9px;
+  background: var(--lib-surface);
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.libMeterLeft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+.libMeterScore {
+  font-family: var(--lib-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lib-ink);
+}
+.libMeterVal {
+  color: var(--lib-accent);
+}
+.libMeterVal.empty {
+  color: var(--lib-ink-3);
+}
+.libMeterDenom {
+  color: var(--lib-ink-3);
+  font-weight: 500;
+}
+.libMeterMeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  color: var(--lib-ink-3);
+  min-width: 0;
+}
+.libDraftTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--lib-accent-soft);
+  color: var(--lib-accent);
+  font-size: 10px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.libDraftDot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: var(--lib-accent);
+  animation: recPulse 1.8s ease-in-out infinite;
+}
+.libMeterRail .libOwner {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lib-ink-2);
+}
+.libMeterRail .libOwnerAv {
+  width: 15px;
+  height: 15px;
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+  box-shadow: inset 0 0 0 1px var(--lib-line, rgba(20, 20, 19, 0.13));
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 1;
+}
+.libOwnerName {
+  font-weight: 600;
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.libMeterRail .libSep {
+  flex: 0 0 auto;
+  color: var(--lib-ink-3);
+  opacity: 1;
+  margin: 0;
+}
+.libTime {
+  flex: 0 0 auto;
+  font-family: var(--lib-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--lib-ink-3);
+  font-size: 11px;
+}
+
+/* ---- 方案 A · 卡底局部半透明磨砂溶解遮罩层（零高度跳动） ---- */
+.cardScrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim-bg, rgba(20, 20, 19, 0.84));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--scrim-text, #FBF9F5);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 4;
+}
+.cardScrim.open {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+.cardScrimHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cardScrimMeta {
+  min-width: 0;
+}
+.cardScrimTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--scrim-text, #FBF9F5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardScrimSub {
+  font-family: var(--lib-mono);
+  font-size: 10px;
+  color: var(--scrim-sub, rgba(251, 249, 245, 0.72));
+  margin-top: 1px;
+}
+.cardScrimClose {
+  width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  border: 1px solid var(--scrim-border, rgba(251, 249, 245, 0.22));
+  background: var(--scrim-chip-bg, rgba(251, 249, 245, 0.1));
+  color: var(--scrim-text, #FBF9F5);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.cardScrimActs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.cardScrimBtn {
+  height: 31px;
+  border-radius: 99px;
+  border: 1px solid var(--scrim-border, rgba(251, 249, 245, 0.22));
+  background: var(--scrim-chip-bg, rgba(251, 249, 245, 0.1));
+  color: var(--scrim-text, #FBF9F5);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.cardScrimBtn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.cardScrimBtn.accent {
+  border-color: var(--lib-accent);
+  background: var(--lib-accent);
+  color: #FFFFFF;
+}
+.cardScrimDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--scrim-sub, rgba(251, 249, 245, 0.72));
+  flex: 0 0 auto;
+}
+.cardScrimBtn.accent .cardScrimDot {
+  background: #FFFFFF;
+}
+.cardScrimBtn.danger .cardScrimDot {
+  background: var(--lib-accent);
+}
+
+/* ---- 卡片库弹层与顶栏菜单 ---- */
+.lib .libHeadMenu.libHeadMenu {
+  width: auto;
+  min-width: 218px;
+  border-radius: 12px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  box-shadow: 0 14px 32px rgba(17, 19, 21, 0.22);
+  background: var(--lib-surface);
+}
+.lib .libHeadMenu button {
+  border-radius: 8px;
+  color: var(--lib-ink);
+  height: 40px;
+}
+.lib .libHeadMenu button:hover {
+  background: var(--lib-surface-2);
+}
+.libMenuDivider {
+  height: 1px;
+  background: var(--hairline, rgba(20, 20, 19, 0.09));
+  margin: 5px 6px;
+}
+.libMenuLabel {
+  padding: 4px 10px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--lib-ink-3);
+}
+.lib .libHeadMenu button.libToneItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.lib .libHeadMenu button.libToneItem.on {
+  background: var(--lib-accent-soft);
+  color: var(--lib-ink);
+  font-weight: 650;
+}
+.lib .libHeadMenu button.libToneCustomBtn {
+  color: var(--lib-accent);
+  font-weight: 650;
+}
+.libToneSwatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.22));
+  flex: 0 0 auto;
+}
+.libToneName {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.libToneCheck {
+  flex: 0 0 auto;
+  color: var(--lib-accent);
+  font-weight: 800;
+  font-size: 12px;
+}
+
+/* ---- 通用内嵌弹层（切换评测人、档案管理、回收站、导出预览）跟随全局配色 ---- */
+.lib .whoPanel.whoPanel,
+.lib .pfPanel.pfPanel {
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 22px 22px 0 0;
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.lib .pfHead {
+  align-items: center;
+}
+.pfHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.setBackBtn.setBackBtn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pfNotice {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--lib-accent-soft);
+  border: 1px solid var(--lib-accent);
+  color: var(--lib-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---- 底部「设置」抽屉分组列表 ---- */
+.setGroup {
+  border-radius: 14px;
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.setRow {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--lib-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.setRow + .setRow {
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.setRow:active {
+  background: var(--lib-surface-2);
+}
+.setRowMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.setIconBox {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--lib-surface-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  color: var(--lib-accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.setRowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.setRowTitle {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--lib-ink);
+}
+.setRowSub {
+  display: block;
+  font-size: 11px;
+  color: var(--lib-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.setRowRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.setRowAction {
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  color: var(--lib-accent);
+}
+.setChev {
+  font-family: var(--lib-mono);
+  font-size: 13px;
+  color: var(--lib-ink-3);
+}
+.setBadge {
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+  flex: 0 0 auto;
+}
+.setSwitch {
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--lib-line, rgba(20, 20, 19, 0.2));
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  transition: background-color 0.16s ease;
+  flex: 0 0 auto;
+}
+.setSwitch.on {
+  background: var(--lib-accent);
+  justify-content: flex-end;
+}
+.setSwitchThumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+}
+
+/* ---- 通用底部确认抽屉（ConfirmSheet） ---- */
+.whoBack.confirmBack {
+  z-index: 80;
+}
+.pfPanel.confirmPanel {
+  z-index: 82;
+  max-width: 520px;
+  margin: 0 auto;
+  border-radius: 22px 22px 0 0;
+  background: var(--lib-surface, var(--paper-lit, #FFFFFF));
+  color: var(--lib-ink, var(--iron, #141413));
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.confirmHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.confirmTitle {
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--lib-ink, var(--iron, #141413));
+}
+.confirmDesc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--lib-ink-2, var(--ink-2, #5F5C56));
+}
+.confirmPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--lib-bg, var(--paper, #FAF6EE));
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.confirmThumb {
+  width: 52px;
+  height: 36px;
+  border-radius: 7px;
+  background-color: var(--lib-surface-2, var(--ui-surface-2, #EEEAE1));
+  background-size: cover;
+  background-position: center;
+  flex: 0 0 auto;
+}
+.confirmPreviewText {
+  min-width: 0;
+}
+.confirmPreviewTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--lib-ink, var(--iron, #141413));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.confirmPreviewSub {
+  margin-top: 2px;
+  font-family: var(--lib-mono, var(--ui-mono, monospace));
+  font-size: 11px;
+  color: var(--lib-ink-3, var(--ink-3, #8A867E));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.confirmActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.confirmBtn {
+  height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--lib-cta-bg, var(--iron, #141413));
+  color: var(--lib-cta-text, #FFFFFF);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirmBtn.danger {
+  background: var(--lib-accent, var(--signal, #C92A1D));
+  color: #FFFFFF;
+}
+.confirmCancel {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--lib-line, var(--hairline, rgba(20, 20, 19, 0.13)));
+  background: var(--lib-surface-2, var(--ui-surface-2, #EEEAE1));
+  color: var(--lib-ink, var(--iron, #141413));
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lib .pfPanel .sheetGrab {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--lib-line, rgba(20, 20, 19, 0.14));
+  margin: 0 auto 8px;
+}
+.lib .pfTitle,
+.lib .pfName,
+.lib .whoTitle,
+.lib .whoName {
+  color: var(--lib-ink);
+}
+.lib .pfSub,
+.lib .pfMeta,
+.lib .pfEmpty,
+.lib .pfHint,
+.lib .whoSub {
+  color: var(--lib-ink-2);
+}
+.lib .pfRow,
+.lib .trRow {
+  border-bottom-color: var(--hairline, rgba(20, 20, 19, 0.08));
+}
+.lib .pkNew {
+  background: var(--lib-surface);
+  border-top-color: var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.lib .pkNew .input,
+.lib .pfEdit .input {
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+}
+.lib .pfEdit {
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.lib .trFoot {
+  border-top-color: var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.lib .whoRow {
+  min-height: 48px;
+  border-radius: 10px;
+}
+.lib .whoAv,
+.lib .whoAll {
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+}
+.lib .whoRow.on {
+  background: var(--lib-accent-soft);
+}
+.lib .whoNew {
+  color: var(--lib-accent);
+}
+.lib .pfAdd {
+  border-radius: 10px;
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+  color: var(--lib-accent);
+}
+.lib .pfClose {
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+}
+.lib .pfAct {
+  height: 36px;
+  border-radius: 8px;
+  background: var(--lib-surface-2);
+  border-color: var(--lib-line, rgba(20, 20, 19, 0.13));
+  color: var(--lib-ink);
+}
+.lib .pfAct.danger {
+  border-color: var(--signal-border-hover, rgba(201, 42, 29, 0.4));
+  color: var(--lib-accent);
+}
+.lib .expPanel .expPreview {
+  background: var(--lib-surface-2);
+}
+
+/* ---- 全局自定义调色盘 Bottom Sheet ---- */
+.tpBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+.tpPresetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.tpPresetBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-bg);
+  color: var(--lib-ink);
+  font-size: 12px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.tpPresetBtn.on {
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+  font-weight: 700;
+}
+.tpPresetLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tpSecHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tpSecTitle {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lib-ink-2);
+}
+.tpSecHint {
+  font-size: 11px;
+  color: var(--lib-ink-3);
+}
+.tpPickersBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.tpColorRow {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tpColorHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tpColorLabelWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tpColorLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--lib-ink);
+}
+.tpAutoBadge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--lib-surface-2);
+  color: var(--lib-ink-2);
+}
+.tpColorInputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tpTuneBtn {
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.tpTuneBtn.on {
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+}
+.tpLiveDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+  flex: 0 0 auto;
+}
+/* 压过 editor.css 的全局 input[type='text'] 通用样式 */
+.tpBody input[type='text'].tpHexInput {
+  width: 84px;
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  outline: none;
+}
+.tpBody input[type='text'].tpHexInput:focus {
+  border-color: var(--lib-accent);
+}
+.tpSwatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tpSwatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+  padding: 0;
+  cursor: pointer;
+}
+.tpSwatch.on {
+  border: 2px solid var(--lib-accent);
+  box-shadow: 0 0 0 2px var(--lib-accent-soft);
+}
+.tpRainbowBtn {
+  width: 26px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 0;
+  background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.tpRainbowBtn.on {
+  box-shadow: 0 0 0 2px var(--lib-accent-soft);
+}
+.tpRainbowInner {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tpLitePicker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  margin-top: 2px;
+  border-radius: 10px;
+  background: var(--lib-surface);
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+}
+.tpLiteRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tpLiteCap {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lib-ink-2);
+}
+.tpHueBar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 14px;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    #ff0000 0%,
+    #ffff00 17%,
+    #00ff00 33%,
+    #00ffff 50%,
+    #0000ff 67%,
+    #ff00ff 83%,
+    #ff0000 100%
+  );
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.16));
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.tpHueThumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.tpAdvWrap {
+  border-radius: 10px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  background: var(--lib-bg);
+  padding: 8px 12px;
+}
+.tpAdvToggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--lib-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.tpAdvBody {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tpSyncBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-bg);
+  color: var(--lib-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.tpSyncBtn.on {
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+}
+.tpSyncText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tpSyncTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--lib-ink);
+}
+.tpSyncSub {
+  font-size: 11px;
+  color: var(--lib-ink-2);
+}
+.tpSyncPill {
+  flex: 0 0 auto;
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--lib-surface);
+  color: var(--lib-ink-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+}
+.tpSyncBtn.on .tpSyncPill {
+  background: var(--lib-accent);
+  color: #FFFFFF;
+  border-color: var(--lib-accent);
+}
+.tpFeedback {
+  font-family: var(--lib-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lib-accent);
+  text-align: center;
+}
+.tpFoot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.lib.lib button:focus-visible {
+  outline: 2px solid var(--lib-accent);
+  outline-offset: -2px;
+}
+
+/* ---- 方案 C：搜索框 + 三段看卡方式 + 品牌目录（单列铭牌） + 双长按 ---- */
+@keyframes libPressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.libToolsSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.libSearchBox {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.1));
+  background: var(--lib-surface);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--lib-ink-3);
+}
+.libSearchBox:focus-within {
+  border-color: var(--lib-accent);
+}
+.libSearchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lib-ink);
+  font-size: 13px;
+  outline: none;
+}
+.libSearchInput::placeholder {
+  color: var(--lib-ink-3);
+}
+.libSearchInput::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.libSearchClear {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--lib-surface-2);
+  color: var(--lib-ink-2);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.libModeSeg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--lib-surface-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  gap: 3px;
+}
+.libModeBtn {
+  height: 30px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--lib-ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.libModeBtn.on {
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.libBrandContextBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.libBrandBackBtn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.libBrandContextTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--lib-ink);
+}
+.libBrandContextName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libBrandContextCount {
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--lib-ink-3);
+  flex: 0 0 auto;
+}
+.libBrandManageBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-surface);
+  color: var(--lib-ink-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.libBrandManageBtn:hover {
+  border-color: var(--lib-accent);
+  color: var(--lib-accent);
+}
+
+.libBrandGroupList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.libBrandGroupSec {
+  display: flex;
+  flex-direction: column;
+}
+.libBrandGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  margin-bottom: 10px;
+}
+.libBrandGroupName {
+  font-size: 13px;
+  font-weight: 750;
+  color: var(--lib-ink);
+  letter-spacing: -0.01em;
+}
+.libBrandGroupName.uncat {
+  color: var(--lib-ink-3);
+}
+.libBrandGroupMeta {
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  color: var(--lib-ink-3);
+}
+
+.libBrandDirList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.libBrandDirRow {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.13));
+  background: var(--lib-surface);
+  box-shadow: var(--lib-card-shadow, 0 2px 10px rgba(20, 20, 18, 0.04));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+  user-select: none;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.libBrandDirRow:hover {
+  border-color: var(--signal-border-hover, rgba(201, 42, 29, 0.45));
+}
+.libBrandDirRow.isPressing {
+  transform: scale(0.975);
+  border-color: var(--lib-accent);
+  background: var(--lib-accent-soft);
+}
+.libBrandDirRow.isPressing::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--lib-accent);
+  transform-origin: left center;
+  animation: libPressFill 450ms linear forwards;
+}
+.libBrandDirThumb {
+  width: 68px;
+  height: 46px;
+  border-radius: 8px;
+  background-color: var(--lib-surface-2);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  flex: 0 0 auto;
+}
+.libBrandDirInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.libBrandDirName {
+  font-size: 14.5px;
+  font-weight: 750;
+  color: var(--lib-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.libBrandDirName.uncat {
+  color: var(--lib-ink-2);
+}
+.libBrandDirSub {
+  margin-top: 3px;
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  color: var(--lib-ink-3);
+}
+.libBrandDirCount {
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lib-ink-2);
+  flex: 0 0 auto;
+}
+.libBrandDirHint {
+  padding: 14px 8px 4px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--lib-ink-3);
+}
+
+.libCard.libCard {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.libCard.libCard.isCardPressing {
+  transform: scale(0.985);
+  border-color: var(--lib-accent);
+}
+.libCard.libCard.isCardPressing::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--lib-accent);
+  transform-origin: left center;
+  animation: libPressFill 450ms linear forwards;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.libEmptySearch {
+  padding: 40px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--lib-ink-2);
+  font-size: 13px;
+}
+
+/* ---- 品牌管理底栏（BrandManageSheet） ---- */
+.pfPanel.bmPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.bmSection {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  background: var(--lib-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bmSecTitle {
+  font-size: 12.5px;
+  font-weight: 750;
+  color: var(--lib-ink);
+}
+.bmSecSub {
+  font-size: 11.5px;
+  color: var(--lib-ink-3);
+  line-height: 1.45;
+}
+.bmNameGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bmField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bmFieldLabel {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--lib-ink-2);
+}
+.bmInput.input {
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.14));
+  background: var(--lib-surface);
+  color: var(--lib-ink);
+  padding: 0 10px;
+  font-size: 13px;
+}
+.bmInput.input:focus {
+  border-color: var(--lib-accent);
+  outline: none;
+}
+.bmPreviewLine {
+  font-size: 11.5px;
+  color: var(--lib-ink-3);
+  line-height: 1.45;
+}
+.bmError {
+  font-size: 12px;
+  font-weight: 600;
+  color: #C92A1D;
+}
+.bmSaveBtn {
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--lib-cta-bg, #141413);
+  color: var(--lib-cta-text, #FAF8F4);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bmSaveBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bmMergeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bmMergeChip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid var(--lib-line, rgba(20, 20, 19, 0.14));
+  background: var(--lib-surface);
+  color: var(--lib-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bmMergeChip:hover {
+  border-color: var(--lib-accent);
+  color: var(--lib-accent);
+}
+.bmDangerBtn {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(201, 42, 29, 0.35);
+  background: rgba(201, 42, 29, 0.08);
+  color: #C92A1D;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bmAllLink {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px dashed var(--lib-line, rgba(20, 20, 19, 0.16));
+  background: transparent;
+  color: var(--lib-ink-2);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.bmAllLink:hover {
+  border-color: var(--lib-accent);
+  color: var(--lib-accent);
+}
+.bmAllList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bmBrandRow {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  background: var(--lib-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.bmBrandRow:hover {
+  border-color: var(--lib-accent);
+}
+.bmBrandRowText {
+  min-width: 0;
+}
+.bmBrandRowName {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lib-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bmBrandRowSub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--lib-ink-2);
+}
+.bmBrandRowAct {
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lib-ink-2);
+  flex: 0 0 auto;
+}
+.bmEmpty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--lib-ink-2);
+}
