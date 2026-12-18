@@ -1003,6 +1003,12 @@ input[type='range']:focus-visible {
 }
 
 /* 正文头行与清空 */
+.fieldLabelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 .bodyHeadRow {
   display: flex;
   align-items: center;

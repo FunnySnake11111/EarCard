@@ -10,7 +10,7 @@ const PREP = 0.018
 
 /** 图上可点的设计元素（卡片 px 坐标，1080 基准）。 */
 export type Hit =
-  | { kind: 'cover' | 'brand' | 'title' | 'body' | 'spec' | 'footer' | 'pill' }
+  | { kind: 'cover' | 'brand' | 'eyebrow' | 'title' | 'body' | 'spec' | 'footer' | 'pill' }
   | { kind: 'rating' }
   | { kind: 'radar' }
   | { kind: 'param' }
@@ -122,6 +122,16 @@ export default function CardSurface({
       h: b.brand.height > 0 ? b.brand.height : 48,
       label: '标语与角标',
     })
+    if (b.eyebrow) {
+      spots.push({
+        hit: { kind: 'eyebrow' },
+        x: b.eyebrow.x - 8,
+        y: b.eyebrow.top - 4,
+        w: b.eyebrow.w + 16,
+        h: b.eyebrow.height + 8,
+        label: '标题上方眉标',
+      })
+    }
     spots.push({
       hit: { kind: 'title' },
       x: b.title.x - 8,

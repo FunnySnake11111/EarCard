@@ -108,6 +108,7 @@ export interface CardLayout {
   rails: RailMark[]
   blocks: {
     brand: Box
+    eyebrow: TextColBox | null
     title: TextColBox
     spec: TextColBox
     price: TextColBox | null
@@ -241,9 +242,7 @@ function computeLayout(
   }
   cursor += coverH
 
-  // B 式分栏主头：左栏（标题 + 规格 + 可选售价），右栏（紧凑评分 + / 5 + 5 段刻度条）
-  const coverToHeaderGap = INK_GAPS.brandToTitle * Math.min(o.gapScale, 1.15)
-  const headerTop = cursor + coverToHeaderGap
+  // B 式分栏主头：左栏（可选眉标 + 标题 + 规格 + 可选售价），右栏（紧凑评分 + / 5 + 5 段刻度条）
   const hasPrice = Boolean(formatPrice(model.price))
   const priceLayout: PriceLayout = model.priceLayout ?? 'prefix-inline'
   const style = model.scoreStyle ?? 'current'
@@ -252,6 +251,25 @@ function computeLayout(
   const isCompactFraction = isCompactFractionStyle(style)
   const ratingColW = isCompactFraction ? COMPACT_RATING_COL_W : RATING_COL_W
   const headerLeftW = isFullWidthHeader ? CONTENT_W : CONTENT_W - ratingColW - HEADER_GAP
+
+  const eyebrowText = (model.eyebrow ?? '').trim()
+  const showEyebrow = Boolean(eyebrowText) || model.placeholders !== false
+  const coverToEyebrowGap = Math.round(28 * Math.min(o.gapScale, 1.15))
+  const eyebrow: TextColBox | null = showEyebrow
+    ? {
+        x: METRICS.textInset,
+        w: headerLeftW,
+        top: cursor + coverToEyebrowGap,
+        height: METRICS.eyebrowLineHeight,
+        inkTop: 4,
+        inkBottom: 4,
+      }
+    : null
+
+  const coverToHeaderGap = INK_GAPS.brandToTitle * Math.min(o.gapScale, 1.15)
+  const headerTop = eyebrow
+    ? eyebrow.top + eyebrow.height + Math.round(METRICS.eyebrowGap * Math.min(o.gapScale, 1.15))
+    : cursor + coverToHeaderGap
   const ratingContentH = isFullWidthHeader
     ? 0
     : hasPrice && priceLayout === 'under-rating'
@@ -456,7 +474,7 @@ function computeLayout(
     levelNote,
     priceLayout,
     rails: [],
-    blocks: { brand, title, spec, price, rating, body, params, radar, divider, footer },
+    blocks: { brand, eyebrow, title, spec, price, rating, body, params, radar, divider, footer },
     overflow: natural > targetHeight + 0.5,
   }
 }

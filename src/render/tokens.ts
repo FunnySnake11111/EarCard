@@ -133,6 +133,10 @@ export const METRICS = {
   brandInk: 30,
   brandLetterSpacing: 1.5,
 
+  eyebrowFont: 24,
+  eyebrowLineHeight: 32,
+  eyebrowGap: 10,
+
   titleFont: 60,
   titleLineHeight: 72,
   titleLetterSpacing: -0.8,

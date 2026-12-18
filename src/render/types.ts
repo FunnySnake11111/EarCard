@@ -86,6 +86,8 @@ export interface CardModel {
   brand: string
   /** 品牌字标图片（透明底 PNG）；缺省时按文字渲染 brand */
   brandLogoUrl?: string
+  /** 标题上方的单行眉标文字（可选，如系列名 / 定位 / 来源说明），留空时导出自动收起 */
+  eyebrow?: string
   title: string
   /** 耳机品牌与型号（可选，二者合成 title；用于档案复用与规则化标题） */
   hpBrand?: string

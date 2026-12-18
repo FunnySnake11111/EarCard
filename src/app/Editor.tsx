@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import './editor.css'
 import './editor.skin.css'
@@ -64,6 +64,7 @@ const DRAFT: CardModel = {
 }
 
 function hasCardContent(model: CardModel): boolean {
+  if ((model.eyebrow ?? '').trim()) return true
   if (model.title.trim()) return true
   if ((model.hpBrand ?? '').trim() || (model.hpModel ?? '').trim()) return true
   if ((model.spec ?? '').trim()) return true
@@ -130,7 +131,8 @@ const INIT: CardModel = {
 }
 
 type SheetState =
-  | { kind: 'layout' | 'palette' | 'cover' | 'brand' | 'title' | 'body' | 'rating' | 'radar' | 'footer' | 'tools' }
+  | { kind: 'layout' | 'palette' | 'cover' | 'brand' | 'body' | 'rating' | 'radar' | 'footer' | 'tools' }
+  | { kind: 'title'; focus?: 'eyebrow' | 'title' | 'spec'; focusSeq?: number }
   | { kind: 'param' }
   | null
 
@@ -171,6 +173,7 @@ export type OnboardingEditorContext = {
 const GUIDE_HIT_LABEL: Record<Hit['kind'], string> = {
   cover: '封面图与裁剪',
   brand: '标语与角标',
+  eyebrow: '标题上方眉标',
   title: '耳机名称、售价与规格',
   spec: '规格配置',
   rating: '主观评分',
@@ -248,6 +251,20 @@ export default function Editor({
     setDraftChanged(true)
   }
   const [sheet, setSheet] = useState<SheetState>(isOnboarding ? null : initSheet())
+  const eyebrowInputRef = useRef<HTMLInputElement | null>(null)
+  const focusSeqRef = useRef(0)
+  useEffect(() => {
+    if (sheet?.kind !== 'title' || sheet.focus !== 'eyebrow') return
+    const timer = window.setTimeout(() => {
+      const el = eyebrowInputRef.current
+      if (!el) return
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.focus()
+      const len = el.value.length
+      el.setSelectionRange(len, len)
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [sheet])
   const toolsOpen = sheet?.kind === 'tools'
   const [hintOn, setHintOn] = useState(true)
   useEffect(() => {
@@ -352,13 +369,18 @@ export default function Editor({
     switch (hit.kind) {
       case 'cover':
       case 'brand':
-      case 'title':
       case 'body':
       case 'footer':
         setSheet({ kind: hit.kind })
         break
+      case 'eyebrow':
+        setSheet({ kind: 'title', focus: 'eyebrow', focusSeq: ++focusSeqRef.current })
+        break
+      case 'title':
+        setSheet({ kind: 'title', focus: 'title', focusSeq: ++focusSeqRef.current })
+        break
       case 'spec':
-        setSheet({ kind: 'title' })
+        setSheet({ kind: 'title', focus: 'spec', focusSeq: ++focusSeqRef.current })
         break
       case 'rating':
         setSheet({ kind: 'rating' })
@@ -1330,6 +1352,26 @@ export default function Editor({
                 value={model.spec ?? ''}
                 onChange={(e) => patch({ spec: e.target.value })}
                 placeholder="请输入规格（可留空）"
+              />
+              <div className="fieldLabelRow">
+                <div className="fieldLabel">标题上方眉标（可选）</div>
+                {(model.eyebrow ?? '').trim() ? (
+                  <button
+                    type="button"
+                    className="bodyClearBtn"
+                    onClick={() => patch({ eyebrow: '' })}
+                  >
+                    清空
+                  </button>
+                ) : null}
+              </div>
+              <input
+                ref={eyebrowInputRef}
+                className="input"
+                value={model.eyebrow ?? ''}
+                onChange={(e) => patch({ eyebrow: e.target.value })}
+                placeholder="如 系列名 / 定位 / 自购体验（留空导出不占位）"
+                maxLength={48}
               />
             </>
           ) : null}

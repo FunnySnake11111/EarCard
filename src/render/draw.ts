@@ -141,12 +141,31 @@ function drawSplitHeader(
   model: CardModel,
   pal: Palette,
 ) {
-  const { title, spec, rating, price } = layout.blocks
+  const { eyebrow, title, spec, rating, price } = layout.blocks
   const priceText = formatPrice(model.price)
   const priceLayout = layout.priceLayout
 
   const style: ScoreStyle = model.scoreStyle ?? 'current'
   let leftInkRight = title.x
+
+  // 标题上方眉标（单行克制小号字，编辑态留空显示淡色占位，导出留空自动收起）
+  if (eyebrow) {
+    const rawEyebrow = (model.eyebrow ?? '').trim()
+    const eyebrowText = rawEyebrow || (model.placeholders === false ? '' : '点此添加眉标（可选）')
+    if (eyebrowText) {
+      const eyebrowFontSpec = font(METRICS.eyebrowFont, 600)
+      const clipped = ellipsize(ctx, eyebrowText, eyebrowFontSpec, eyebrow.w)
+      ctx.save()
+      ctx.font = eyebrowFontSpec
+      ctx.fillStyle = pal.textLabel
+      ctx.globalAlpha = rawEyebrow ? 0.92 : 0.46
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      ctx.letterSpacing = '1.2px'
+      ctx.fillText(clipped, eyebrow.x, eyebrow.top + eyebrow.height / 2)
+      ctx.restore()
+    }
+  }
 
   // 左侧标题（部分紧凑方案在单行有富余空间时适度放大字号）
   const candidateTitleSizes =
