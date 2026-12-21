@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { renderToCanvas } from '../render/draw'
 import { EDITOR_FOOTER_ACTIONS, METRICS, PALETTES, RATIOS } from '../render/tokens'
 import type { Palette, RatioKey } from '../render/tokens'
@@ -17,7 +17,7 @@ export type Hit =
 
 type Spot = { hit: Hit; x: number; y: number; w: number; h: number; label: string }
 
-export default function CardSurface({
+const CardSurface = memo(function CardSurface({
   model,
   ratio,
   palette,
@@ -39,66 +39,78 @@ export default function CardSurface({
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const seq = useRef(0)
+  const onLayoutRef = useRef(onLayout)
+  useEffect(() => {
+    onLayoutRef.current = onLayout
+  }, [onLayout])
   const [layout, setLayout] = useState<CardLayout | null>(null)
   const previewInset = ratio === 'native' ? 0 : PREP
 
-  // 排版 + 绘制：始终 1 倍整图，再缩绘到显示尺寸
+  // 排版 + 绘制：复用离屏预览画布 + rAF 合帧，仅在尺寸真正变化时重置位图
   useEffect(() => {
     let timer = 0
+    let raf = 0
     let cancelled = false
     const id = ++seq.current
     const run = () => {
       if (cancelled || id !== seq.current) return
-      // 默认预览与舞台同色，成品图仍由导出路径渲染纸张肌理。
-      void renderToCanvas(model, ratio, { paperFinish: ratio !== 'native', footerActions: true, palette }).then(({ canvas: full, layout: lay }) => {
+      raf = window.requestAnimationFrame(() => {
         if (cancelled || id !== seq.current) return
-        const canvas = canvasRef.current
-        const wrap = wrapRef.current
-        if (!canvas || !wrap) return
-        const cssW = Math.round(wrap.clientWidth)
-        const dpr = window.devicePixelRatio || 1
-        // 位图按真实设备像素铺满，但不超过 1080 的设计基准（超出只做 1:1 显示即可）
-        const bitmapW = Math.max(
-          METRICS.width * 0.5,
-          Math.min(METRICS.width, Math.round((cssW * dpr) / (1 + previewInset * 2))),
-        )
-        // 画布两侧留 1.8% 的透明边距画投影，卡片按 prep 后尺寸等比居中
-        canvas.width = bitmapW
-        canvas.height = Math.round(bitmapW * (lay.height / lay.width) * (1 + previewInset * 2))
-        const ctx = canvas.getContext('2d')
-        if (!ctx) return
-        ctx.imageSmoothingQuality = 'high'
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        const insetX = canvas.width * previewInset
-        const insetY = canvas.height * previewInset
-        const contentW = canvas.width - insetX * 2
-        const contentH = canvas.height - insetY * 2
-        if (previewInset > 0) {
-          ctx.save()
-          ctx.shadowColor = (palette ?? PALETTES[model.theme]).cardShadow
-          ctx.shadowBlur = Math.round(canvas.width * 0.03)
-          ctx.shadowOffsetY = Math.round(canvas.width * 0.008)
-          ctx.fillStyle = '#000'
-          ctx.fillRect(insetX, insetY, contentW, contentH)
-          ctx.restore()
-        }
-        ctx.drawImage(full, insetX, insetY, contentW, contentH)
-        setLayout(lay)
-        onLayout?.(lay)
+        void renderToCanvas(model, ratio, {
+          paperFinish: ratio !== 'native',
+          footerActions: true,
+          palette,
+          reuseCanvas: true,
+        }).then(({ canvas: full, layout: lay }) => {
+          if (cancelled || id !== seq.current) return
+          const canvas = canvasRef.current
+          const wrap = wrapRef.current
+          if (!canvas || !wrap) return
+          const cssW = Math.round(wrap.clientWidth)
+          const dpr = window.devicePixelRatio || 1
+          const bitmapW = Math.max(
+            METRICS.width * 0.5,
+            Math.min(METRICS.width, Math.round((cssW * dpr) / (1 + previewInset * 2))),
+          )
+          const bitmapH = Math.round(bitmapW * (lay.height / lay.width) * (1 + previewInset * 2))
+          if (canvas.width !== bitmapW) canvas.width = bitmapW
+          if (canvas.height !== bitmapH) canvas.height = bitmapH
+          const ctx = canvas.getContext('2d')
+          if (!ctx) return
+          ctx.imageSmoothingQuality = 'high'
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+          const insetX = canvas.width * previewInset
+          const insetY = canvas.height * previewInset
+          const contentW = canvas.width - insetX * 2
+          const contentH = canvas.height - insetY * 2
+          if (previewInset > 0) {
+            ctx.save()
+            ctx.shadowColor = (palette ?? PALETTES[model.theme]).cardShadow
+            ctx.shadowBlur = Math.round(canvas.width * 0.03)
+            ctx.shadowOffsetY = Math.round(canvas.width * 0.008)
+            ctx.fillStyle = '#000'
+            ctx.fillRect(insetX, insetY, contentW, contentH)
+            ctx.restore()
+          }
+          ctx.drawImage(full, insetX, insetY, contentW, contentH)
+          setLayout(lay)
+          onLayoutRef.current?.(lay)
+        })
       })
     }
-    timer = window.setTimeout(run, 60)
+    timer = window.setTimeout(run, 24)
     const onResize = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(run, 120)
+      if (raf) window.cancelAnimationFrame(raf)
+      timer = window.setTimeout(run, 100)
     }
     window.addEventListener('resize', onResize)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      if (raf) window.cancelAnimationFrame(raf)
       window.removeEventListener('resize', onResize)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, ratio, previewInset, palette])
 
   const H = layout?.height ?? RATIOS[ratio].height
@@ -267,4 +279,6 @@ export default function CardSurface({
       ) : null}
     </div>
   )
-}
+})
+
+export default CardSurface

@@ -26,9 +26,9 @@
   padding-top: max(14px, calc(env(safe-area-inset-top) + 6px));
   padding-bottom: 12px;
   margin-bottom: 14px;
-  background: var(--lib-head-bg, rgba(250, 246, 238, 0.92));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--lib-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-bottom: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
 }
 
@@ -242,6 +242,9 @@
   background: var(--lib-surface);
   box-shadow: var(--lib-card-shadow, 0 2px 10px rgba(20, 20, 18, 0.04));
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 310px;
+  contain: layout style paint;
   transition: border-color 0.16s ease, background-color 0.2s ease;
 }
 .libCard.libCard:hover {
@@ -271,7 +274,16 @@
   background-position: center;
   border: 0;
   padding: 0;
+  overflow: hidden;
   cursor: pointer;
+}
+.libCard.libCard .libCoverImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
 }
 
 .libCardFoot {
@@ -474,9 +486,9 @@
 .cardScrim {
   position: absolute;
   inset: 0;
-  background: var(--scrim-bg, rgba(20, 20, 19, 0.84));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--scrim-bg, rgba(20, 20, 19, 0.92));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--scrim-text, #FBF9F5);
   padding: 9px 12px;
   display: flex;
@@ -1502,6 +1514,9 @@
   cursor: pointer;
   -webkit-touch-callout: none;
   user-select: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 74px;
+  contain: layout style paint;
   transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
 .libBrandDirRow:hover {
@@ -1776,4 +1791,299 @@
   text-align: center;
   font-size: 13px;
   color: var(--lib-ink-2);
+}
+
+/* ---------- 数据备份与恢复面板 ---------- */
+
+.bkBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 2px 16px;
+  overflow-y: auto;
+  max-height: min(68vh, 620px);
+}
+.bkCard {
+  background: var(--lib-surface-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.09));
+  border-radius: 14px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bkCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bkSecTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--lib-ink);
+}
+.bkStatusPill {
+  font-family: var(--lib-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.bkStatusPill.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+.bkStatusPill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+.bkStatGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bkStatItem {
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.08));
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bkStatVal {
+  font-family: var(--lib-mono);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--lib-ink);
+}
+.bkStatLbl {
+  font-size: 11.5px;
+  color: var(--lib-ink-2);
+}
+.bkMigrateBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+.bkMigrateText {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--lib-ink);
+}
+.bkHint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lib-ink-2);
+}
+.bkHint code {
+  font-family: var(--lib-mono);
+  font-size: 11.5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--lib-bg);
+  color: var(--lib-ink);
+}
+.bkPrimaryBtn,
+.bkDangerBtn {
+  width: 100%;
+  justify-content: center;
+}
+.bkDangerBtn {
+  background: #c83e2b;
+  color: #ffffff;
+  border-color: #c83e2b;
+}
+.bkDangerBtn:hover {
+  filter: brightness(1.06);
+}
+.bkProgressBox {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--lib-surface-2);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bkProgressRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--lib-ink);
+}
+.bkProgressPct {
+  font-family: var(--lib-mono);
+  font-weight: 700;
+  color: var(--lib-accent);
+}
+.bkProgressTrack {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--hairline, rgba(20, 20, 19, 0.12));
+  overflow: hidden;
+}
+.bkProgressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lib-accent);
+  transition: width 0.2s ease;
+}
+.bkErrorBox {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(200, 62, 43, 0.12);
+  border: 1px solid rgba(200, 62, 43, 0.35);
+  color: #c83e2b;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.bkDoneBox {
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.08));
+  border-radius: 10px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bkDoneMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bkDoneName {
+  font-family: var(--lib-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--lib-ink);
+  word-break: break-all;
+}
+.bkDoneSub {
+  font-size: 11.5px;
+  color: var(--lib-ink-2);
+}
+.bkDoneActs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bkPreviewBox {
+  background: var(--lib-bg);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.12));
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bkPreviewHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bkPreviewName {
+  font-family: var(--lib-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--lib-ink);
+  word-break: break-all;
+}
+.bkPreviewSub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--lib-ink-2);
+}
+.bkPreviewStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bkPreviewStats span {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--lib-surface-2);
+  color: var(--lib-ink);
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.08));
+}
+.bkWarnNote {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.bkModeGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bkModeOpt {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline, rgba(20, 20, 19, 0.12));
+  background: var(--lib-surface-2);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.bkModeOpt.on {
+  border-color: var(--lib-accent);
+  background: color-mix(in srgb, var(--lib-accent) 9%, var(--lib-surface-2));
+}
+.bkModeOpt.danger.on {
+  border-color: #c83e2b;
+  background: rgba(200, 62, 43, 0.08);
+}
+.bkModeTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lib-ink);
+}
+.bkModeDesc {
+  font-size: 11.5px;
+  color: var(--lib-ink-2);
+}
+.bkCheckRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--lib-ink);
+  cursor: pointer;
+}
+.libRetryBtn {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lib-accent);
+  background: transparent;
+  color: var(--lib-accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.backupSheetPanel {
+  max-height: 86vh;
+}
+.libSentinel {
+  width: 100%;
+  height: 1px;
+  pointer-events: none;
 }

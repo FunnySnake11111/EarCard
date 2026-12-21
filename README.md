@@ -22,6 +22,10 @@
 
 ---
 
+## 备份与换机
+
+在卡片库的设置中导出 `.earcard.zip`，换机后可选择合并导入或覆盖恢复。备份包含图片、评测人、草稿和回收站内容，请妥善保管。覆盖恢复会替换本机数据，建议先另存当前备份。缺图时只能合并，受影响的卡片和草稿会跳过。
+
 ## 怎么直接用
 
 - **Android 手机（推荐）**：直接去本仓库右侧的 **Releases** 页面下载最新的 `.apk` 安装包（支持 Android 7.0 及以上系统），装好打开就能直接写卡。
@@ -54,7 +58,7 @@ pnpm build
 ```bash
 # 先构建网页部分并同步进 Android 工程
 pnpm build
-pnpm exec cap copy android
+pnpm exec cap sync android
 
 # 打测试版 Debug APK（无需配置正式密钥）
 cd android

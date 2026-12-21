@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteCardSafe, listTrashSafe } from './store'
+import { deleteCardSafe, getCardPreviewCover, listTrashSafe } from './store'
 import type { CardRecord } from './store'
 import ConfirmSheet from './ConfirmSheet'
 
@@ -45,7 +45,7 @@ export default function TrashPanel({
           {rows && rows.length === 0 ? <div className="pfEmpty">回收站是空的。</div> : null}
           {rows?.map((rec) => (
             <div key={rec.id} className="trRow">
-              <span className="trThumb" style={{ backgroundImage: `url(${rec.model.coverUrl || ''})` }} />
+              <span className="trThumb" style={{ backgroundImage: `url(${getCardPreviewCover(rec)})` }} />
               <span className="pfMain">
                 <span className="pfName">{rec.title}</span>
                 <span className="pfMeta">
@@ -94,7 +94,7 @@ export default function TrashPanel({
             ? {
                 title: confirmTarget.title,
                 subtitle: `原归属：${confirmTarget.trashedReviewerName || '未指定'}`,
-                coverUrl: confirmTarget.model.coverUrl || undefined,
+                coverUrl: getCardPreviewCover(confirmTarget) || undefined,
               }
             : undefined
         }

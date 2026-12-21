@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import './editor.css'
 import './editor.skin.css'
@@ -23,6 +23,7 @@ import {
 } from './store'
 import { isNative, prepareExport, saveToGallery, shareExport } from './exportCard'
 import { nativeToast } from './nativeToast'
+import { processAvatarFile, processCoverFile } from './media'
 import type { ExportedCard } from './exportCard'
 import { RadarEditor, RatingEditor } from './ui'
 import { EqLoaderBars, PaletteIcon } from './BrandMarks'
@@ -361,6 +362,28 @@ export default function Editor({
     reader.readAsDataURL(file)
   }
 
+  const pickCoverFile = (file: File | undefined) => {
+    if (!file) return
+    void processCoverFile(file)
+      .then(({ previewUrl }) => {
+        patch({ coverUrl: previewUrl })
+      })
+      .catch(() => {
+        readFile(file, (url) => patch({ coverUrl: url }))
+      })
+  }
+
+  const pickAvatarFile = (file: File | undefined) => {
+    if (!file) return
+    void processAvatarFile(file)
+      .then((url) => {
+        patchReviewer({ avatarUrl: url })
+      })
+      .catch(() => {
+        readFile(file, (url) => patchReviewer({ avatarUrl: url }))
+      })
+  }
+
   const onHit = (hit: Hit) => {
     if (isOnboarding) {
       setToast(`点这里可编辑「${GUIDE_HIT_LABEL[hit.kind]}」✓`)
@@ -437,14 +460,58 @@ export default function Editor({
     return () => { active = false }
   }, [cardId, draftEnabled, reviewerId])
 
-  useLayoutEffect(() => {
-    if (!draftEnabled || !draftReady || !draftChanged) return
-    let active = true
-    void writeDraft(draftKey, model).catch(() => {
-      if (active) setToast('草稿保存失败，请手动保存')
+  const draftPendingRef = useRef<{ key: string; model: CardModel } | null>(null)
+  const draftTimerRef = useRef<number | null>(null)
+
+  const flushPendingDraft = () => {
+    if (draftTimerRef.current !== null) {
+      window.clearTimeout(draftTimerRef.current)
+      draftTimerRef.current = null
+    }
+    const pending = draftPendingRef.current
+    if (!pending) return
+    draftPendingRef.current = null
+    void writeDraft(pending.key, pending.model).catch(() => {
+      /* 静默避免卸载/切后台后的状态更新警告 */
     })
-    return () => { active = false }
+  }
+
+  useEffect(() => {
+    if (!draftEnabled || !draftReady || !draftChanged) return
+    draftPendingRef.current = { key: draftKey, model }
+    if (draftTimerRef.current !== null) {
+      window.clearTimeout(draftTimerRef.current)
+    }
+    let active = true
+    draftTimerRef.current = window.setTimeout(() => {
+      draftTimerRef.current = null
+      const pending = draftPendingRef.current
+      if (!pending) return
+      draftPendingRef.current = null
+      void writeDraft(pending.key, pending.model).catch(() => {
+        if (active) setToast('草稿保存失败，请手动保存')
+      })
+    }, 350)
+    return () => {
+      active = false
+      if (draftTimerRef.current !== null) {
+        window.clearTimeout(draftTimerRef.current)
+        draftTimerRef.current = null
+      }
+    }
   }, [draftEnabled, draftReady, draftChanged, draftKey, model])
+
+  useEffect(() => {
+    if (!draftEnabled) return
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') flushPendingDraft()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      flushPendingDraft()
+    }
+  }, [draftEnabled])
 
   const [sampleOn, setSampleOn] = useState(false)
 
@@ -564,6 +631,11 @@ export default function Editor({
   }
 
   async function commitSave() {
+    if (draftTimerRef.current !== null) {
+      window.clearTimeout(draftTimerRef.current)
+      draftTimerRef.current = null
+    }
+    draftPendingRef.current = null
     const normalizedModel = { ...model, price: formatPrice(model.price) }
     const rec = await saveCard(
       normalizedModel,
@@ -597,7 +669,7 @@ export default function Editor({
     if (saving) return
     const untouchedPrefill = !savedId && Boolean(prefillBrand) && !draftChanged && !restoredDraft
     const shouldSave = savedId
-      ? draftChanged || restoredDraft
+      ? draftChanged
       : !untouchedPrefill && hasCardContent(model)
     if (!shouldSave) {
       if (!savedId && draftEnabled && (draftChanged || restoredDraft)) {
@@ -1172,7 +1244,7 @@ export default function Editor({
                       className="fileInput"
                       type="file"
                       accept="image/*"
-                      onChange={(e) => readFile(e.target.files?.[0], (url) => patch({ coverUrl: url }))}
+                      onChange={(e) => pickCoverFile(e.target.files?.[0])}
                     />
                   </label>
                   <button
@@ -1534,7 +1606,7 @@ export default function Editor({
                     className="fileInput"
                     type="file"
                     accept="image/*"
-                    onChange={(e) => readFile(e.target.files?.[0], (url) => patchReviewer({ avatarUrl: url }))}
+                    onChange={(e) => pickAvatarFile(e.target.files?.[0])}
                   />
                 </label>
                 <button

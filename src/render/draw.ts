@@ -11,7 +11,9 @@ import type { Ctx2D } from './text'
 import { drawPaper } from './grain'
 
 /** 头像图片缓存：绘制阶段为同步，加载在 paintCard 里预热。 */
+const MAX_AVATAR_CACHE = 24
 const avatarCache = new Map<string, HTMLImageElement>()
+let reusablePreviewCanvas: HTMLCanvasElement | null = null
 
 function roundRect(ctx: Ctx2D, x: number, y: number, w: number, h: number, r: number) {
   const rad = Math.min(r, w / 2, h / 2)
@@ -2334,7 +2336,12 @@ function drawFooter(
   }
 }
 
-export type PaintOptions = { paperFinish?: boolean; footerActions?: boolean; palette?: Palette }
+export type PaintOptions = {
+  paperFinish?: boolean
+  footerActions?: boolean
+  palette?: Palette
+  reuseCanvas?: boolean
+}
 
 /** 把卡片画进指定 2D 上下文；返回排版结果供热区/调试使用。 */
 export async function paintCard(
@@ -2362,11 +2369,21 @@ export async function paintCard(
       img = null
     }
   }
-  if (model.reviewer?.avatarUrl && !avatarCache.has(model.reviewer.avatarUrl)) {
-    try {
-      avatarCache.set(model.reviewer.avatarUrl, await loadImage(model.reviewer.avatarUrl))
-    } catch {
-      /* 保留首字占位 */
+  if (model.reviewer?.avatarUrl) {
+    const cached = avatarCache.get(model.reviewer.avatarUrl)
+    if (cached) {
+      avatarCache.delete(model.reviewer.avatarUrl)
+      avatarCache.set(model.reviewer.avatarUrl, cached)
+    } else {
+      try {
+        if (avatarCache.size >= MAX_AVATAR_CACHE) {
+          const oldest = avatarCache.keys().next().value
+          if (oldest !== undefined) avatarCache.delete(oldest)
+        }
+        avatarCache.set(model.reviewer.avatarUrl, await loadImage(model.reviewer.avatarUrl))
+      } catch {
+        /* 保留首字占位 */
+      }
     }
   }
 
@@ -2426,17 +2443,27 @@ export async function paintCard(
   return layout
 }
 
-/** 离屏渲染到独立 canvas（导出/缩略图共用同一引擎）。 */
+/** 离屏渲染到独立 canvas（导出/缩略图共用同一引擎；预览可开启 reuseCanvas 避免频繁分配大图）。 */
 export async function renderToCanvas(
   model: CardModel,
   ratio: RatioKey = model.ratio,
   options?: PaintOptions,
 ): Promise<{ canvas: HTMLCanvasElement; layout: CardLayout }> {
-  const canvas = document.createElement('canvas')
-  canvas.width = METRICS.width
-  canvas.height = RATIOS[ratio].height
+  const targetW = METRICS.width
+  const targetH = RATIOS[ratio].height
+  let canvas: HTMLCanvasElement
+  if (options?.reuseCanvas) {
+    if (!reusablePreviewCanvas) reusablePreviewCanvas = document.createElement('canvas')
+    canvas = reusablePreviewCanvas
+  } else {
+    canvas = document.createElement('canvas')
+  }
+  if (canvas.width !== targetW) canvas.width = targetW
+  if (canvas.height !== targetH) canvas.height = targetH
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法获取 2D 上下文')
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, targetW, targetH)
   const layout = await paintCard(ctx, model, ratio, options)
   return { canvas, layout }
 }

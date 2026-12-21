@@ -3,7 +3,7 @@ import Editor, { type OnboardingEditorContext } from './app/Editor'
 import Library from './app/Library'
 import OnboardingWelcome from './app/OnboardingWelcome'
 import { markOnboardingDone } from './app/onboarding'
-import { getCardSafe as getCard, listCardsSafe, saveCardSafe } from './app/store'
+import { getCardSafe as getCard, hydrateCardModel, listCardsSafe, saveCardSafe } from './app/store'
 import type { CardRecord, ReviewerRecord } from './app/store'
 import { SAMPLE_BASE } from './dev/sample'
 import type { CardModel } from './render/types'
@@ -56,8 +56,10 @@ export default function App() {
     }
     const load = prepare()
     load
-      .then((rec) => {
-        if (rec) setRoute({ kind: 'editor', cardId: rec.id, initial: rec.model })
+      .then(async (rec) => {
+        if (!rec) return
+        const hydrated = await hydrateCardModel(rec)
+        setRoute({ kind: 'editor', cardId: rec.id, initial: hydrated })
       })
       .finally(() => setBooting(false))
   }, [])
@@ -120,14 +122,25 @@ export default function App() {
       onStartOnboarding={(existing) =>
         setRoute({ kind: 'onboarding-welcome', existingReviewer: existing ?? null })
       }
-      onOpen={(rec?: CardRecord, opts?: { prefillBrand?: string }) =>
-        setRoute({
-          kind: 'editor',
-          cardId: rec?.id ?? null,
-          initial: rec?.model,
-          prefillBrand: opts?.prefillBrand,
+      onOpen={(rec?: CardRecord, opts?: { prefillBrand?: string }) => {
+        if (!rec) {
+          setRoute({
+            kind: 'editor',
+            cardId: null,
+            initial: undefined,
+            prefillBrand: opts?.prefillBrand,
+          })
+          return
+        }
+        void hydrateCardModel(rec).then((hydrated) => {
+          setRoute({
+            kind: 'editor',
+            cardId: rec.id,
+            initial: hydrated,
+            prefillBrand: opts?.prefillBrand,
+          })
         })
-      }
+      }}
     />
   )
 }

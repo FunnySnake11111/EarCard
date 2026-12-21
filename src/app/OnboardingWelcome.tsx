@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { processAvatarFile } from './media'
 import { saveReviewerSafe, setActiveReviewerId, type ReviewerRecord } from './store'
 import './onboarding.css'
 
@@ -92,11 +93,15 @@ export default function OnboardingWelcome({
 
   const handleFile = (file?: File) => {
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setAvatarUrl(reader.result)
-    }
-    reader.readAsDataURL(file)
+    void processAvatarFile(file)
+      .then((url) => setAvatarUrl(url))
+      .catch(() => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          if (typeof reader.result === 'string') setAvatarUrl(reader.result)
+        }
+        reader.readAsDataURL(file)
+      })
   }
 
   const handleSubmit = async () => {

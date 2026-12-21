@@ -1,13 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react'
 import {
   duplicateCardSafe as duplicateCard,
   emptyTrashSafe,
   getActiveReviewerId,
+  getCachedLibrarySnapshot,
+  getCardPreviewCover,
   getLibraryViewMode,
+  hydrateCardModel,
   listCardsSafe as listCards,
-  listDraftKeysSafe,
   listReviewersSafe,
   listTrashSafe,
+  loadLibrarySnapshotSafe,
+  migrateLegacyCardsSafe,
   restoreCardSafe,
   saveCardSafe as saveCard,
   saveReviewerSafe,
@@ -17,6 +31,7 @@ import {
   syncBrandsFromCardsSafe,
   trashCardSafe,
 } from './store'
+import BackupSheet from './BackupSheet'
 import ReviewerPick from './ReviewerPick'
 import { findBrandPreset } from './brandPresets'
 import TrashPanel from './TrashPanel'
@@ -66,7 +81,208 @@ function SearchIcon({ size = 14 }: { size?: number }) {
 
 const LONG_PRESS_MS = 450
 const MOVE_CANCEL_PX = 8
+const PAGE_SIZE = 24
 let rememberedBrandKey: string | null = null
+let rememberedScrollY = 0
+
+interface LibraryCardProps {
+  rec: CardRecord
+  ownerName: string
+  ownerAvatar?: string
+  showOwner: boolean
+  hasDraft: boolean
+  isMenuOpen: boolean
+  isExporting: boolean
+  onOpen: (rec: CardRecord) => void
+  onToggleMenu: (id: string) => void
+  onCloseMenu: () => void
+  onDup: (rec: CardRecord) => void
+  onQuickExport: (rec: CardRecord) => void
+  onAssign: (rec: CardRecord) => void
+  onTrash: (rec: CardRecord) => void
+  onPressStart: (e: PointerEvent<HTMLElement>, el: HTMLElement, rec: CardRecord) => void
+  onPressMove: (e: PointerEvent<HTMLElement>, key: string) => void
+  onPressEnd: () => void
+  onContextOpen: (e: MouseEvent<HTMLElement>, rec: CardRecord) => void
+  onCardClickCapture: (e: MouseEvent<HTMLElement>, key: string) => void
+}
+
+const LibraryCard = memo(function LibraryCard({
+  rec,
+  ownerName,
+  ownerAvatar,
+  showOwner,
+  hasDraft,
+  isMenuOpen,
+  isExporting,
+  onOpen,
+  onToggleMenu,
+  onCloseMenu,
+  onDup,
+  onQuickExport,
+  onAssign,
+  onTrash,
+  onPressStart,
+  onPressMove,
+  onPressEnd,
+  onContextOpen,
+  onCardClickCapture,
+}: LibraryCardProps) {
+  const score = rec.model.stars > 0 ? (Math.round(rec.model.stars * 10) / 10).toFixed(1) : ''
+  const priceText = formatPrice(rec.model.price)
+  const coverSrc = getCardPreviewCover(rec)
+  const pressKey = `card:${rec.id}`
+
+  return (
+    <article
+      className={hasDraft ? 'libCard isDraft' : 'libCard'}
+      onPointerDown={(e) => {
+        if (isMenuOpen) return
+        onPressStart(e, e.currentTarget, rec)
+      }}
+      onPointerMove={(e) => onPressMove(e, pressKey)}
+      onPointerUp={onPressEnd}
+      onPointerCancel={onPressEnd}
+      onContextMenu={(e) => onContextOpen(e, rec)}
+      onClickCapture={(e) => onCardClickCapture(e, pressKey)}
+    >
+      {hasDraft ? <span className="libDraftRail" aria-hidden="true" /> : null}
+      <button
+        className="libCover"
+        onClick={() => onOpen(rec)}
+        aria-label={`打开 ${rec.title}`}
+        style={{ background: PALETTES[rec.model.theme].bg }}
+      >
+        {coverSrc ? (
+          <img
+            className="libCoverImg"
+            src={coverSrc}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null}
+      </button>
+      <div className={isMenuOpen ? 'libCardFoot scrimOpen' : 'libCardFoot'}>
+        <div className="libBar" onClick={() => onOpen(rec)}>
+          <div className="libTitleCol">
+            <div className="libName" title={rec.title}>
+              {rec.title}
+            </div>
+            {rec.model.spec ? <div className="libSpec">{rec.model.spec}</div> : null}
+          </div>
+          <div className="libPriceCol">
+            {priceText ? <span className="libPrice">{priceText}</span> : null}
+            <button
+              className="libMore"
+              aria-label="更多操作"
+              aria-expanded={isMenuOpen}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                onToggleMenu(rec.id)
+              }}
+            >
+              <MoreDotsIcon />
+            </button>
+          </div>
+        </div>
+        <div className="libMeterRail" onClick={() => onOpen(rec)}>
+          <div className="libMeterLeft">
+            <EqScoreBars
+              stars={rec.model.stars}
+              height={14}
+              barWidth={3.5}
+              gap={2.5}
+              accent="var(--lib-accent)"
+              trackColor="var(--hairline)"
+            />
+            <span className="libMeterScore">
+              <span className={score ? 'libMeterVal' : 'libMeterVal empty'}>{score || '—'}</span>
+              <span className="libMeterDenom"> / 5</span>
+            </span>
+          </div>
+          <div className="libMeterMeta">
+            {hasDraft ? (
+              <>
+                <span className="libDraftTag">
+                  <span className="libDraftDot" aria-hidden="true" />
+                  草稿
+                </span>
+                <span className="libSep">·</span>
+              </>
+            ) : null}
+            {showOwner ? (
+              <span className="libOwner">
+                {ownerAvatar ? (
+                  <img className="libOwnerAv" src={ownerAvatar} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="libOwnerAv ph">{ownerName.slice(0, 1)}</span>
+                )}
+                <span className="libOwnerName">{ownerName}</span>
+                <span className="libSep">·</span>
+              </span>
+            ) : null}
+            <span className="libTime">{fmtShortDate(rec.updatedAt)}</span>
+          </div>
+        </div>
+        {isMenuOpen ? (
+          <div
+            className="cardScrim open"
+            role="dialog"
+            aria-label="卡片操作"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cardScrimHead">
+              <div className="cardScrimMeta">
+                <div className="cardScrimTitle">{rec.title}</div>
+                <div className="cardScrimSub">
+                  快捷操作 · {rec.model.theme === 'dark' ? '深色卡片' : '浅色卡片'}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="cardScrimClose"
+                aria-label={`关闭操作 ${rec.title}`}
+                onClick={onCloseMenu}
+              >
+                ×
+              </button>
+            </div>
+            <div className="cardScrimActs">
+              <button type="button" className="cardScrimBtn" onClick={() => onDup(rec)}>
+                <span className="cardScrimDot" aria-hidden="true" />
+                复制
+              </button>
+              <button
+                type="button"
+                className="cardScrimBtn accent"
+                disabled={isExporting}
+                onClick={() => onQuickExport(rec)}
+              >
+                {isExporting ? (
+                  <EqLoaderBars animating accent="currentColor" height={12} />
+                ) : (
+                  <span className="cardScrimDot" aria-hidden="true" />
+                )}
+                {isExporting ? '导出中' : '导出'}
+              </button>
+              <button type="button" className="cardScrimBtn" onClick={() => onAssign(rec)}>
+                <span className="cardScrimDot" aria-hidden="true" />
+                归属
+              </button>
+              <button type="button" className="cardScrimBtn danger" onClick={() => onTrash(rec)}>
+                <span className="cardScrimDot" aria-hidden="true" />
+                删除
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </article>
+  )
+})
 
 function fmtShortDate(ts: number) {
   const d = new Date(ts)
@@ -113,8 +329,12 @@ export default function Library({
   onOpen: (rec?: CardRecord, opts?: { prefillBrand?: string }) => void
   onStartOnboarding?: (existing?: ReviewerRecord | null) => void
 }) {
-  const [cards, setCards] = useState<CardRecord[] | null>(null)
-  const [brands, setBrands] = useState<BrandRecord[]>([])
+  const initialSnap = useMemo(() => {
+    const qs = new URLSearchParams(window.location.search)
+    return qs.has('seed') ? null : getCachedLibrarySnapshot()
+  }, [])
+  const [cards, setCards] = useState<CardRecord[] | null>(() => initialSnap?.cards ?? null)
+  const [brands, setBrands] = useState<BrandRecord[]>(() => initialSnap?.brands ?? [])
   const [viewMode, setViewModeState] = useState<LibraryViewMode>(() => getLibraryViewMode())
   const [activeBrandKey, setActiveBrandKeyState] = useState<string | null>(() => rememberedBrandKey)
   const setActiveBrandKey = (next: string | null) => {
@@ -122,14 +342,23 @@ export default function Library({
     setActiveBrandKeyState(next)
   }
   const [searchQuery, setSearchQuery] = useState('')
+  const deferredQuery = useDeferredValue(searchQuery)
   const [brandManage, setBrandManage] = useState<BrandManageTarget | null>(null)
-  const [draftKeys, setDraftKeys] = useState<Set<string>>(() => new Set())
+  const [draftKeys, setDraftKeys] = useState<Set<string>>(
+    () => new Set(initialSnap?.draftKeys ?? []),
+  )
   const [menuFor, setMenuFor] = useState<string | null>(null)
-  const toggleCardMenu = (id: string) => setMenuFor((cur) => (cur === id ? null : id))
-  const [settingsView, setSettingsView] = useState<'menu' | 'palette' | null>(() =>
+  const toggleCardMenu = useCallback(
+    (id: string) => setMenuFor((cur) => (cur === id ? null : id)),
+    [],
+  )
+  const closeCardMenu = useCallback(() => setMenuFor(null), [])
+  const [settingsView, setSettingsView] = useState<'menu' | 'palette' | 'backup' | null>(() =>
     new URLSearchParams(window.location.search).get('menu') === '1' ? 'menu' : null,
   )
-  const [pressingKey, setPressingKey] = useState<string | null>(null)
+  const libScrollRef = useRef<HTMLDivElement | null>(null)
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
+  const pressingElRef = useRef<{ el: HTMLElement; cls: string } | null>(null)
   const pressTimerRef = useRef<number | null>(null)
   const pressStartRef = useRef<{ x: number; y: number; key: string } | null>(null)
   const suppressNextClickRef = useRef<string | null>(null)
@@ -175,14 +404,16 @@ export default function Library({
   const [trashOpen, setTrashOpen] = useState(
     () => new URLSearchParams(window.location.search).get('trash') === '1',
   )
-  const [trashN, setTrashN] = useState(0)
+  const [trashN, setTrashN] = useState(() => initialSnap?.trashCount ?? 0)
   const [picker, setPicker] = useState<{ kind: 'restore' | 'assign'; rec: CardRecord } | null>(null)
 
   const [err, setErr] = useState('')
   const [activeId, setActiveId] = useState(() => getActiveReviewerId())
-  const [reviewers, setReviewers] = useState<ReviewerRecord[]>([])
-  const [reviewersReady, setReviewersReady] = useState(false)
+  const [reviewers, setReviewers] = useState<ReviewerRecord[]>(() => initialSnap?.reviewers ?? [])
+  const [reviewersReady, setReviewersReady] = useState(() => Boolean(initialSnap))
   const autoOnboardingChecked = useRef(false)
+  const bgMigrationStarted = useRef(false)
+  const reloadReqId = useRef(0)
   const [whoOpen, setWhoOpen] = useState(
     () => new URLSearchParams(window.location.search).get('who') === '1',
   )
@@ -237,8 +468,7 @@ export default function Library({
         for (const t of ['EarCard Studio 01', 'EarCard Air 02', 'EarCard Monitor 03']) {
           await saveCard({ ...base, title: t }, undefined, rv.id)
         }
-      }
-      if (seedParam === 'trash') {
+      } else if (seedParam === 'trash') {
         const rv = await saveReviewerSafe({ name: '示例评测人' })
         setActiveReviewerId(rv.id)
         setActiveId(rv.id)
@@ -246,97 +476,116 @@ export default function Library({
         const a = await saveCard({ ...base, title: '待删除的卡' }, undefined, rv.id)
         await saveCard({ ...base, title: '还留着的卡' }, undefined, rv.id)
         const t = await trashCardSafe(a.id, '示例评测人').then(() => listTrashSafe())
-        if (new URLSearchParams(window.location.search).get('pick') === '1' && t[0]) {
+        if (qs.get('pick') === '1' && t[0]) {
           setPicker({ kind: 'restore', rec: t[0] })
         }
-      }
-      if (seedParam === 'profiles') {
+      } else if (seedParam === 'profiles') {
         await Promise.all([
           saveReviewerSafe({ name: '示例评测人 A', avatarUrl: undefined }),
           saveReviewerSafe({ name: '示例评测人 B', avatarUrl: undefined }),
         ])
+      } else if (seedParam === 'cases') {
+        const rows = await listCards().catch(() => [])
+        if (!rows.length) await createCaseCards()
+        else await backfillLegacyEmptyCases(rows)
+      } else {
+        const seeded = Number(seedParam ?? '0')
+        if (seeded >= 1) {
+          const rows = await listCards().catch(() => [])
+          if (!rows.length) {
+            for (let i = 0; i < Math.min(seeded, 6); i++) {
+              const theme = i % 2 ? 'dark' : 'light'
+              await saveCard(
+                createDemoCardModel({
+                  reviewerName: '示例评测人',
+                  theme,
+                  variant: i,
+                  overrides: {
+                    title: `示例评测 ${i + 1}`,
+                    placeholders: false,
+                  },
+                }),
+              )
+            }
+          }
+        }
       }
       if (activeParam) {
         const id = activeParam === 'all' ? '' : activeParam
         setActiveReviewerId(id)
         setActiveId(id)
       }
-      loadReviewers()
-      reload()
+      reload({ runBackfill: !seedParam })
     }
-    boot()
+    void boot()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const [pfOpen, setPfOpen] = useState(
     () => new URLSearchParams(window.location.search).get('profiles') === '1',
   )
 
-  const reload = () => {
-    const timer = window.setTimeout(() => setErr('IndexedDB 无响应（可能是无头浏览器的存储限制）'), 4000)
-    listCards()
-      .then((rows) => {
+  const reload = (opts?: { runBackfill?: boolean }) => {
+    const reqId = ++reloadReqId.current
+    setErr('')
+    const timer = window.setTimeout(() => {
+      if (reqId === reloadReqId.current) {
+        setErr('读取较慢，可点右侧重试')
+      }
+    }, 12000)
+    loadLibrarySnapshotSafe()
+      .then((snap) => {
+        if (reqId !== reloadReqId.current) return
         window.clearTimeout(timer)
-        setCards(rows)
-        syncBrandsFromCardsSafe()
-          .then((bRows) => setBrands(bRows))
-          .catch(() => undefined)
-        listTrashSafe()
-          .then((t) => setTrashN(t.length))
-          .catch(() => setTrashN(0))
-        listDraftKeysSafe()
-          .then((keys) => setDraftKeys(new Set(keys)))
-          .catch(() => setDraftKeys(new Set()))
+        setErr('')
+        setCards(snap.cards)
+        setBrands(snap.brands)
+        setReviewers(snap.reviewers)
+        setReviewersReady(true)
+        setTrashN(snap.trashCount)
+        setDraftKeys(new Set(snap.draftKeys))
+
+        if (opts?.runBackfill && snap.cards.some((r) => LEGACY_CASE_TITLES.includes(r.title))) {
+          void backfillLegacyEmptyCases(snap.cards)
+            .then((upgraded) => {
+              if (upgraded && reqId === reloadReqId.current) reload()
+            })
+            .catch(() => undefined)
+        }
+
+        if (snap.needsBrandSync) {
+          void syncBrandsFromCardsSafe()
+            .then(({ brands: nextBrands, updatedCards }) => {
+              if (reqId !== reloadReqId.current) return
+              setBrands(nextBrands)
+              if (updatedCards) {
+                void listCards()
+                  .then((nextCards) => {
+                    if (reqId === reloadReqId.current) setCards(nextCards)
+                  })
+                  .catch(() => undefined)
+              }
+            })
+            .catch(() => undefined)
+        }
+
+        if (snap.legacyUnmigratedIds.length > 0 && !bgMigrationStarted.current) {
+          bgMigrationStarted.current = true
+          void migrateLegacyCardsSafe()
+            .then((migrated) => {
+              if (migrated > 0) reload()
+            })
+            .catch(() => undefined)
+        }
       })
       .catch((e) => {
+        if (reqId !== reloadReqId.current) return
         window.clearTimeout(timer)
-        setErr(String(e))
+        setErr((e as Error).message || String(e))
         setCards([])
+        setReviewersReady(true)
       })
   }
-
-  useEffect(() => {
-    const seedParam = new URLSearchParams(window.location.search).get('seed') ?? '0'
-    if (seedParam === 'cases') {
-      listCards()
-        .then(async (rows) => {
-          if (!rows.length) await createCaseCards()
-          else await backfillLegacyEmptyCases(rows)
-        })
-        .then(() => reload())
-        .catch(() => reload())
-      return
-    }
-    const seeded = Number(seedParam)
-    if (seeded >= 1) {
-      listCards()
-        .then(async (rows) => {
-          if (rows.length) return
-          for (let i = 0; i < Math.min(seeded, 6); i++) {
-            const theme = i % 2 ? 'dark' : 'light'
-            await saveCard(
-              createDemoCardModel({
-                reviewerName: '示例评测人',
-                theme,
-                variant: i,
-                overrides: {
-                  title: `示例评测 ${i + 1}`,
-                  placeholders: false,
-                },
-              }),
-            )
-          }
-        })
-        .then(() => reload())
-        .catch(() => reload())
-      return
-    }
-    listCards()
-      .then(async (rows) => {
-        if (await backfillLegacyEmptyCases(rows)) reload()
-      })
-      .catch(() => undefined)
-    reload()
-  }, [])
 
   const confirmTrash = async (rec: CardRecord) => {
     const rvName = reviewers.find((r) => r.id === rec.reviewerId)?.name
@@ -346,17 +595,19 @@ export default function Library({
     reload()
   }
 
-  const dup = async (rec: CardRecord) => {
+  const dup = useCallback(async (rec: CardRecord) => {
     await duplicateCard(rec.id)
     setMenuFor(null)
     reload()
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  const quickExport = async (rec: CardRecord) => {
+  const quickExport = useCallback(async (rec: CardRecord) => {
     if (exportingId) return
     setExportingId(rec.id)
     try {
-      const exp = await prepareExport(rec.model, rec.model.ratio, canvasPalette)
+      const fullModel = await hydrateCardModel(rec)
+      const exp = await prepareExport(fullModel, fullModel.ratio, canvasPalette)
       setMenuFor(null)
       setExported(exp)
     } catch (e) {
@@ -364,24 +615,31 @@ export default function Library({
     } finally {
       setExportingId(null)
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportingId, canvasPalette])
 
-  const active = reviewers.find((r) => r.id === activeId)
-  const shown = (cards ?? []).filter((c) => {
-    if (draftOnly && !draftKeys.has(`card:${c.id}`)) return false
-    if (!activeId) return true
-    if (c.reviewerId === activeId) return true
-    if (!c.reviewerId && active && (c.model.reviewer?.name ?? '').trim() === active.name.trim()) {
-      return true
-    }
-    return false
-  })
-  const cardDraftCount = shown.filter((c) => draftKeys.has(`card:${c.id}`)).length
+  const reviewerMap = useMemo(() => new Map(reviewers.map((r) => [r.id, r])), [reviewers])
+  const active = reviewerMap.get(activeId)
+  const shown = useMemo(() => {
+    return (cards ?? []).filter((c) => {
+      if (draftOnly && !draftKeys.has(`card:${c.id}`)) return false
+      if (!activeId) return true
+      if (c.reviewerId === activeId) return true
+      if (!c.reviewerId && active && (c.model.reviewer?.name ?? '').trim() === active.name.trim()) {
+        return true
+      }
+      return false
+    })
+  }, [cards, draftOnly, draftKeys, activeId, active])
+  const cardDraftCount = useMemo(
+    () => shown.filter((c) => draftKeys.has(`card:${c.id}`)).length,
+    [shown, draftKeys],
+  )
   const hasNewDraft = draftKeys.has(`new:${activeId}`)
 
   const brandMap = useMemo(() => new Map(brands.map((b) => [b.id, b])), [brands])
 
-  const trimmedQuery = searchQuery.trim().toLowerCase()
+  const trimmedQuery = searchQuery.trim() ? deferredQuery.trim().toLowerCase() : ''
   const searchHits = useMemo(() => {
     if (!trimmedQuery) return []
     return shown.filter((rec) => {
@@ -466,16 +724,30 @@ export default function Library({
     if (next !== 'brand-dir') setActiveBrandKey(null)
   }
 
-  const clearLongPress = () => {
+  const clearLongPress = useCallback(() => {
     if (pressTimerRef.current !== null) {
       window.clearTimeout(pressTimerRef.current)
       pressTimerRef.current = null
     }
     pressStartRef.current = null
-    setPressingKey(null)
-  }
+    if (pressingElRef.current) {
+      pressingElRef.current.el.classList.remove(pressingElRef.current.cls)
+      pressingElRef.current = null
+    }
+  }, [])
 
-  useEffect(() => () => clearLongPress(), [])
+  const setPressingVisual = useCallback((el: HTMLElement | null, cls: string) => {
+    if (pressingElRef.current) {
+      pressingElRef.current.el.classList.remove(pressingElRef.current.cls)
+      pressingElRef.current = null
+    }
+    if (el) {
+      el.classList.add(cls)
+      pressingElRef.current = { el, cls }
+    }
+  }, [])
+
+  useEffect(() => () => clearLongPress(), [clearLongPress])
 
   const openDirBrandManage = (groupKey: string, brand?: BrandRecord) => {
     if (!brand || groupKey === '__uncat__') {
@@ -493,11 +765,11 @@ export default function Library({
         if (e.pointerType === 'mouse' && e.button !== 0) return
         clearLongPress()
         pressStartRef.current = { x: e.clientX, y: e.clientY, key }
-        setPressingKey(key)
+        setPressingVisual(e.currentTarget, 'isPressing')
         pressTimerRef.current = window.setTimeout(() => {
           pressTimerRef.current = null
           pressStartRef.current = null
-          setPressingKey(null)
+          setPressingVisual(null, 'isPressing')
           suppressNextClickRef.current = key
           armReleaseClickAbsorber()
           if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -531,54 +803,69 @@ export default function Library({
     }
   }
 
-  const makeCardPressHandlers = (rec: CardRecord) => {
-    const key = `card:${rec.id}`
-    return {
-      onPointerDown: (e: PointerEvent<HTMLElement>) => {
-        if (menuFor === rec.id) return
-        if (e.pointerType === 'mouse' && e.button !== 0) return
-        const target = e.target as HTMLElement | null
-        if (target?.closest('.libMore, .cardScrim')) return
-        clearLongPress()
-        pressStartRef.current = { x: e.clientX, y: e.clientY, key }
-        setPressingKey(key)
-        pressTimerRef.current = window.setTimeout(() => {
-          pressTimerRef.current = null
-          pressStartRef.current = null
-          setPressingKey(null)
-          suppressNextClickRef.current = key
-          armReleaseClickAbsorber()
-          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-            navigator.vibrate(12)
-          }
-          setMenuFor(rec.id)
-        }, LONG_PRESS_MS)
-      },
-      onPointerMove: (e: PointerEvent<HTMLElement>) => {
-        const start = pressStartRef.current
-        if (!start || start.key !== key) return
-        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_CANCEL_PX) {
-          clearLongPress()
+  const handleCardPressStart = useCallback(
+    (e: PointerEvent<HTMLElement>, el: HTMLElement, rec: CardRecord) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('.libMore, .cardScrim')) return
+      const key = `card:${rec.id}`
+      clearLongPress()
+      pressStartRef.current = { x: e.clientX, y: e.clientY, key }
+      setPressingVisual(el, 'isCardPressing')
+      pressTimerRef.current = window.setTimeout(() => {
+        pressTimerRef.current = null
+        pressStartRef.current = null
+        setPressingVisual(null, 'isCardPressing')
+        suppressNextClickRef.current = key
+        armReleaseClickAbsorber()
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(12)
         }
-      },
-      onPointerUp: () => clearLongPress(),
-      onPointerCancel: () => clearLongPress(),
-      onContextMenu: (e: MouseEvent<HTMLElement>) => {
-        const target = e.target as HTMLElement | null
-        if (target?.closest('.cardScrim')) return
-        e.preventDefault()
-        clearLongPress()
         setMenuFor(rec.id)
-      },
-      onClickCapture: (e: MouseEvent<HTMLElement>) => {
-        if (suppressNextClickRef.current === key) {
-          e.stopPropagation()
-          e.preventDefault()
-          suppressNextClickRef.current = null
-        }
-      },
+      }, LONG_PRESS_MS)
+    },
+    [clearLongPress, setPressingVisual],
+  )
+
+  const handleCardPressMove = useCallback(
+    (e: PointerEvent<HTMLElement>, key: string) => {
+      const start = pressStartRef.current
+      if (!start || start.key !== key) return
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_CANCEL_PX) {
+        clearLongPress()
+      }
+    },
+    [clearLongPress],
+  )
+
+  const handleCardContextOpen = useCallback(
+    (e: MouseEvent<HTMLElement>, rec: CardRecord) => {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('.cardScrim')) return
+      e.preventDefault()
+      clearLongPress()
+      setMenuFor(rec.id)
+    },
+    [clearLongPress],
+  )
+
+  const handleCardClickCapture = useCallback((e: MouseEvent<HTMLElement>, key: string) => {
+    if (suppressNextClickRef.current === key) {
+      e.stopPropagation()
+      e.preventDefault()
+      suppressNextClickRef.current = null
     }
-  }
+  }, [])
+
+  const handleAssignCard = useCallback((rec: CardRecord) => {
+    setMenuFor(null)
+    setPicker({ kind: 'assign', rec })
+  }, [])
+
+  const handleTrashCard = useCallback((rec: CardRecord) => {
+    setMenuFor(null)
+    setPendingTrash(rec)
+  }, [])
 
   const openNewCard = () => {
     if (viewMode === 'brand-dir' && activeBrandGroup?.brand) {
@@ -610,178 +897,91 @@ export default function Library({
   }, [firstShownId])
 
   const renderCard = (rec: CardRecord) => {
-    const owner = reviewers.find((r) => r.id === rec.reviewerId)
+    const owner = reviewerMap.get(rec.reviewerId ?? '')
     const fallbackName = (rec.model.reviewer?.name ?? '').trim()
     const ownerName = owner ? owner.name || '未命名' : fallbackName
     const ownerAvatar = owner?.avatarUrl || (!owner ? rec.model.reviewer?.avatarUrl : undefined)
     const showOwner = !activeId && Boolean(ownerName)
-    const hasDraft = draftKeys.has(`card:${rec.id}`)
-    const score = rec.model.stars > 0 ? (Math.round(rec.model.stars * 10) / 10).toFixed(1) : ''
-    const priceText = formatPrice(rec.model.price)
-    const isCardPressing = pressingKey === `card:${rec.id}`
-    const cardClass = [
-      'libCard',
-      hasDraft ? 'isDraft' : '',
-      isCardPressing ? 'isCardPressing' : '',
-    ]
-      .filter(Boolean)
-      .join(' ')
-
     return (
-      <article key={rec.id} className={cardClass} {...makeCardPressHandlers(rec)}>
-        {hasDraft ? <span className="libDraftRail" aria-hidden="true" /> : null}
-        <button
-          className="libCover"
-          onClick={() => onOpen(rec)}
-          aria-label={`打开 ${rec.title}`}
-          style={
-            rec.model.coverUrl
-              ? { backgroundImage: `url("${rec.model.coverUrl}")` }
-              : { background: PALETTES[rec.model.theme].bg }
-          }
-        />
-        <div className={menuFor === rec.id ? 'libCardFoot scrimOpen' : 'libCardFoot'}>
-          <div className="libBar" onClick={() => onOpen(rec)}>
-            <div className="libTitleCol">
-              <div className="libName" title={rec.title}>
-                {rec.title}
-              </div>
-              {rec.model.spec ? <div className="libSpec">{rec.model.spec}</div> : null}
-            </div>
-            <div className="libPriceCol">
-              {priceText ? <span className="libPrice">{priceText}</span> : null}
-              <button
-                className="libMore"
-                aria-label="更多操作"
-                aria-expanded={menuFor === rec.id}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  toggleCardMenu(rec.id)
-                }}
-              >
-                <MoreDotsIcon />
-              </button>
-            </div>
-          </div>
-          <div className="libMeterRail" onClick={() => onOpen(rec)}>
-            <div className="libMeterLeft">
-              <EqScoreBars
-                stars={rec.model.stars}
-                height={14}
-                barWidth={3.5}
-                gap={2.5}
-                accent="var(--lib-accent)"
-                trackColor="var(--hairline)"
-              />
-              <span className="libMeterScore">
-                <span className={score ? 'libMeterVal' : 'libMeterVal empty'}>{score || '—'}</span>
-                <span className="libMeterDenom"> / 5</span>
-              </span>
-            </div>
-            <div className="libMeterMeta">
-              {hasDraft ? (
-                <>
-                  <span className="libDraftTag">
-                    <span className="libDraftDot" aria-hidden="true" />
-                    草稿
-                  </span>
-                  <span className="libSep">·</span>
-                </>
-              ) : null}
-              {showOwner ? (
-                <span className="libOwner">
-                  {ownerAvatar ? (
-                    <img className="libOwnerAv" src={ownerAvatar} alt="" />
-                  ) : (
-                    <span className="libOwnerAv ph">{ownerName.slice(0, 1)}</span>
-                  )}
-                  <span className="libOwnerName">{ownerName}</span>
-                  <span className="libSep">·</span>
-                </span>
-              ) : null}
-              <span className="libTime">{fmtShortDate(rec.updatedAt)}</span>
-            </div>
-          </div>
-          <div
-            className={menuFor === rec.id ? 'cardScrim open' : 'cardScrim'}
-            role="dialog"
-            aria-label="卡片操作"
-            aria-hidden={menuFor !== rec.id}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="cardScrimHead">
-              <div className="cardScrimMeta">
-                <div className="cardScrimTitle">{rec.title}</div>
-                <div className="cardScrimSub">
-                  快捷操作 · {rec.model.theme === 'dark' ? '深色卡片' : '浅色卡片'}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="cardScrimClose"
-                aria-label={`关闭操作 ${rec.title}`}
-                tabIndex={menuFor === rec.id ? 0 : -1}
-                onClick={() => setMenuFor(null)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="cardScrimActs">
-              <button
-                type="button"
-                className="cardScrimBtn"
-                tabIndex={menuFor === rec.id ? 0 : -1}
-                onClick={() => void dup(rec)}
-              >
-                <span className="cardScrimDot" aria-hidden="true" />
-                复制
-              </button>
-              <button
-                type="button"
-                className="cardScrimBtn accent"
-                disabled={exportingId === rec.id}
-                tabIndex={menuFor === rec.id ? 0 : -1}
-                onClick={() => void quickExport(rec)}
-              >
-                {exportingId === rec.id ? (
-                  <EqLoaderBars animating accent="currentColor" height={12} />
-                ) : (
-                  <span className="cardScrimDot" aria-hidden="true" />
-                )}
-                {exportingId === rec.id ? '导出中' : '导出'}
-              </button>
-              <button
-                type="button"
-                className="cardScrimBtn"
-                tabIndex={menuFor === rec.id ? 0 : -1}
-                onClick={() => {
-                  setMenuFor(null)
-                  setPicker({ kind: 'assign', rec })
-                }}
-              >
-                <span className="cardScrimDot" aria-hidden="true" />
-                归属
-              </button>
-              <button
-                type="button"
-                className="cardScrimBtn danger"
-                tabIndex={menuFor === rec.id ? 0 : -1}
-                onClick={() => {
-                  setMenuFor(null)
-                  setPendingTrash(rec)
-                }}
-              >
-                <span className="cardScrimDot" aria-hidden="true" />
-                删除
-              </button>
-            </div>
-          </div>
-        </div>
-      </article>
+      <LibraryCard
+        key={rec.id}
+        rec={rec}
+        ownerName={ownerName}
+        ownerAvatar={ownerAvatar}
+        showOwner={showOwner}
+        hasDraft={draftKeys.has(`card:${rec.id}`)}
+        isMenuOpen={menuFor === rec.id}
+        isExporting={exportingId === rec.id}
+        onOpen={onOpen}
+        onToggleMenu={toggleCardMenu}
+        onCloseMenu={closeCardMenu}
+        onDup={dup}
+        onQuickExport={quickExport}
+        onAssign={handleAssignCard}
+        onTrash={handleTrashCard}
+        onPressStart={handleCardPressStart}
+        onPressMove={handleCardPressMove}
+        onPressEnd={clearLongPress}
+        onContextOpen={handleCardContextOpen}
+        onCardClickCapture={handleCardClickCapture}
+      />
     )
   }
+
+  // 渐进渲染窗口：首屏最多渲染 24 张，触底前 500px 自动扩充 +24
+  const scopeKey = `${activeId}|${viewMode}|${activeBrandKey ?? ''}|${trimmedQuery}|${draftOnly ? 1 : 0}`
+  const [paging, setPaging] = useState<{ scopeKey: string; limit: number }>({
+    scopeKey,
+    limit: PAGE_SIZE,
+  })
+  const visibleLimit = paging.scopeKey === scopeKey ? paging.limit : PAGE_SIZE
+  const activeFlatList = trimmedQuery
+    ? searchHits
+    : viewMode === 'time'
+      ? shown
+      : viewMode === 'brand-dir' && activeBrandGroup
+        ? activeBrandGroup.cards
+        : []
+  const hasMoreCards = activeFlatList.length > visibleLimit
+
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !hasMoreCards) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPaging((prev) => ({
+            scopeKey,
+            limit: (prev.scopeKey === scopeKey ? prev.limit : PAGE_SIZE) + PAGE_SIZE,
+          }))
+        }
+      },
+      { root: null, rootMargin: '500px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasMoreCards, scopeKey])
+
+  // 记住/恢复滚动位置（从编辑器返回时无缝回到上次位置）
+  useEffect(() => {
+    const el = libScrollRef.current
+    if (el && new URLSearchParams(window.location.search).get('scroll') === 'bottom') {
+      requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight }))
+      return
+    }
+    if (rememberedScrollY > 0) {
+      requestAnimationFrame(() => {
+        if (el && el.scrollHeight > el.clientHeight + 4) {
+          el.scrollTo({ top: rememberedScrollY })
+        } else {
+          window.scrollTo({ top: rememberedScrollY })
+        }
+      })
+    }
+    return () => {
+      rememberedScrollY = el && el.scrollTop > 0 ? el.scrollTop : window.scrollY
+    }
+  }, [])
 
   return (
     <div
@@ -793,11 +993,7 @@ export default function Library({
         }
         if (menuFor) setMenuFor(null)
       }}
-      ref={(el) => {
-        if (el && new URLSearchParams(window.location.search).get('scroll') === 'bottom') {
-          requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight }))
-        }
-      }}
+      ref={libScrollRef}
     >
       {toast ? <div className="dockToast">{toast}</div> : null}
       <header className="libHead">
@@ -817,11 +1013,25 @@ export default function Library({
               </span>
             </span>
             <span className="libSub">
-              {err
-                ? err
-                : cards
-                  ? `${shown.length} 张${brands.length > 0 ? ` · ${brands.length} 品牌` : ''}${draftOnly ? ' · 仅草稿' : cardDraftCount > 0 ? ` · ${cardDraftCount} 份草稿` : ''}`
-                  : '读取中…'}
+              {err ? (
+                <>
+                  {err}
+                  <button
+                    type="button"
+                    className="libRetryBtn"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      reload()
+                    }}
+                  >
+                    重试
+                  </button>
+                </>
+              ) : cards ? (
+                `${shown.length} 张${brands.length > 0 ? ` · ${brands.length} 品牌` : ''}${draftOnly ? ' · 仅草稿' : cardDraftCount > 0 ? ` · ${cardDraftCount} 份草稿` : ''}`
+              ) : (
+                '读取中…'
+              )}
             </span>
           </span>
         </button>
@@ -922,7 +1132,10 @@ export default function Library({
             </div>
           </div>
           {searchHits.length ? (
-            <div className="libGrid">{searchHits.map(renderCard)}</div>
+            <>
+              <div className="libGrid">{searchHits.slice(0, visibleLimit).map(renderCard)}</div>
+              {hasMoreCards ? <div ref={sentinelRef} className="libSentinel" aria-hidden="true" /> : null}
+            </>
           ) : (
             <div className="libEmptySearch">
               <div>没有找到包含「{searchQuery.trim()}」的卡片</div>
@@ -941,7 +1154,10 @@ export default function Library({
           <div>{draftOnly ? '当前没有未完成草稿' : '当前评测人还没有卡片'}</div>
         </div>
       ) : viewMode === 'time' ? (
-        <div className="libGrid">{shown.map(renderCard)}</div>
+        <>
+          <div className="libGrid">{shown.slice(0, visibleLimit).map(renderCard)}</div>
+          {hasMoreCards ? <div ref={sentinelRef} className="libSentinel" aria-hidden="true" /> : null}
+        </>
       ) : viewMode === 'brand-flat' ? (
         <div className="libBrandGroupList">
           {brandGroups.map((g) => (
@@ -982,20 +1198,21 @@ export default function Library({
               </button>
             ) : null}
           </div>
-          <div className="libGrid">{activeBrandGroup.cards.map(renderCard)}</div>
+          <div className="libGrid">{activeBrandGroup.cards.slice(0, visibleLimit).map(renderCard)}</div>
+          {hasMoreCards ? <div ref={sentinelRef} className="libSentinel" aria-hidden="true" /> : null}
         </>
       ) : (
         <>
           <div className="libBrandDirList">
             {brandGroups.map((g) => {
-              const latestCover = g.cards[0]?.model.coverUrl
+              const latestCover = g.cards[0] ? getCardPreviewCover(g.cards[0]) : ''
               const latestTheme = g.cards[0]?.model.theme ?? 'light'
               return (
                 <button
                   key={g.key}
                   type="button"
                   data-brand-dir-key={g.key}
-                  className={pressingKey === `dir:${g.key}` ? 'libBrandDirRow isPressing' : 'libBrandDirRow'}
+                  className="libBrandDirRow"
                   {...makeDirPressHandlers(g.key, g.brand)}
                 >
                   <span
@@ -1184,10 +1401,22 @@ export default function Library({
           }}
         >
           <div
-            className={settingsView === 'palette' ? 'pfPanel themeSheetPanel' : 'pfPanel settingsSheetPanel'}
+            className={
+              settingsView === 'palette'
+                ? 'pfPanel themeSheetPanel'
+                : settingsView === 'backup'
+                  ? 'pfPanel themeSheetPanel backupSheetPanel'
+                  : 'pfPanel settingsSheetPanel'
+            }
             role="dialog"
             aria-modal="true"
-            aria-label={settingsView === 'palette' ? '外观与配色' : '设置'}
+            aria-label={
+              settingsView === 'palette'
+                ? '外观与配色'
+                : settingsView === 'backup'
+                  ? '数据备份与恢复'
+                  : '设置'
+            }
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sheetGrab" />
@@ -1258,6 +1487,17 @@ export default function Library({
                   </button>
                   <button
                     type="button"
+                    className="setRow setBackupRow"
+                    onClick={() => setSettingsView('backup')}
+                  >
+                    <span className="setRowText">
+                      <span className="setRowTitle">数据备份与恢复</span>
+                      <span className="setRowSub">导出 .earcard.zip · 合并或覆盖还原</span>
+                    </span>
+                    <span className="setRowRight setRowAction">打开 ›</span>
+                  </button>
+                  <button
+                    type="button"
                     className="setRow"
                     onClick={() => {
                       setSettingsView(null)
@@ -1303,7 +1543,7 @@ export default function Library({
                   ) : null}
                 </div>
               </>
-            ) : (
+            ) : settingsView === 'palette' ? (
               <>
                 <div className="pfHead">
                   <div className="pfHeadLeft">
@@ -1324,6 +1564,37 @@ export default function Library({
                   </button>
                 </div>
                 <ThemePaletteBody />
+              </>
+            ) : (
+              <>
+                <div className="pfHead">
+                  <div className="pfHeadLeft">
+                    <button
+                      type="button"
+                      className="btn ghost tiny setBackBtn"
+                      onClick={() => setSettingsView('menu')}
+                    >
+                      ‹ 设置
+                    </button>
+                    <div>
+                      <div className="pfTitle">数据备份与恢复</div>
+                      <div className="pfSub">独立图片压缩存储 · 跨设备完整迁移</div>
+                    </div>
+                  </div>
+                  <button type="button" className="btn ghost tiny" onClick={() => setSettingsView(null)}>
+                    完成
+                  </button>
+                </div>
+                <BackupSheet
+                  onToast={showToast}
+                  onRestored={(msg) => {
+                    showToast(msg)
+                    setActiveId(getActiveReviewerId())
+                    setViewModeState(getLibraryViewMode())
+                    bgMigrationStarted.current = false
+                    reload()
+                  }}
+                />
               </>
             )}
           </div>
@@ -1359,7 +1630,7 @@ export default function Library({
                 subtitle: [formatPrice(pendingTrash.model.price), pendingTrash.model.spec]
                   .filter(Boolean)
                   .join(' · '),
-                coverUrl: pendingTrash.model.coverUrl || undefined,
+                coverUrl: getCardPreviewCover(pendingTrash) || undefined,
               }
             : undefined
         }

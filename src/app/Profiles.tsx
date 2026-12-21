@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ConfirmSheet from './ConfirmSheet'
+import { processAvatarFile } from './media'
 import {
   listReviewersSafe,
   saveReviewerSafe,
@@ -12,10 +13,14 @@ import {
 
 type Editing = { id?: string; name: string; avatarUrl?: string } | null
 
-const readFile = (f: File, cb: (url: string) => void) => {
-  const r = new FileReader()
-  r.onload = () => cb(String(r.result))
-  r.readAsDataURL(f)
+const readAvatar = (f: File, cb: (url: string) => void) => {
+  void processAvatarFile(f)
+    .then(cb)
+    .catch(() => {
+      const r = new FileReader()
+      r.onload = () => cb(String(r.result))
+      r.readAsDataURL(f)
+    })
 }
 
 export default function Profiles({
@@ -115,7 +120,7 @@ export default function Profiles({
                     accept="image/*"
                     onChange={(e) => {
                       const f = e.target.files?.[0]
-                      if (f) readFile(f, (url) => setEditing({ ...editing, avatarUrl: url }))
+                      if (f) readAvatar(f, (url) => setEditing({ ...editing, avatarUrl: url }))
                       e.target.value = ''
                     }}
                   />

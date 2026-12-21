@@ -9,20 +9,33 @@ export interface Rect {
   h: number
 }
 
+const MAX_IMAGE_CACHE = 24
 const imageCache = new Map<string, Promise<HTMLImageElement>>()
+let featheredCache: { key: string; canvas: HTMLCanvasElement } | null = null
 
 export function loadImage(url: string): Promise<HTMLImageElement> {
-  let p = imageCache.get(url)
-  if (!p) {
-    p = new Promise((resolve, reject) => {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error(`封面加载失败：${url}`))
-      img.src = url
-    })
-    imageCache.set(url, p)
+  const existing = imageCache.get(url)
+  if (existing) {
+    // 移到 Map 末尾维持 LRU 顺序
+    imageCache.delete(url)
+    imageCache.set(url, existing)
+    return existing
   }
+  if (imageCache.size >= MAX_IMAGE_CACHE) {
+    const oldest = imageCache.keys().next().value
+    if (oldest !== undefined) imageCache.delete(oldest)
+  }
+  const p = new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => {
+      imageCache.delete(url)
+      reject(new Error(`封面加载失败：${url}`))
+    }
+    img.src = url
+  })
+  imageCache.set(url, p)
   return p
 }
 
@@ -146,33 +159,36 @@ export function drawCover(ctx: Ctx2D, r: Rect, pal: Palette, opts: CoverOptions)
   }
 
   if (feather > 0) {
-    // 底部羽化：先离屏绘制，再用渐变做 destination-in 遮罩，避免污染主画布
-    const off = document.createElement('canvas')
-    off.width = Math.round(r.w)
-    off.height = Math.round(r.h)
-    const octx = off.getContext('2d')
-    if (octx) {
-      drawImageCover(
-        octx,
-        img,
-        { x: 0, y: 0, w: off.width, h: off.height },
-        opts.focusX,
-        opts.focusY,
-        opts.zoom,
-      )
-      const g = octx.createLinearGradient(0, off.height - feather, 0, off.height)
+    // 底部羽化：复用单槽离屏缓存，参数未变时直接 blit，避免每次敲字/滑杆都分配大 canvas
+    const w = Math.max(1, Math.round(r.w))
+    const h = Math.max(1, Math.round(r.h))
+    const cacheKey = `${img.src}|${w}x${h}|${opts.focusX ?? 0.5}|${opts.focusY ?? 0.5}|${opts.zoom ?? 1}|${feather}`
+    let off: HTMLCanvasElement
+    if (featheredCache && featheredCache.key === cacheKey) {
+      off = featheredCache.canvas
+    } else {
+      off = featheredCache?.canvas ?? document.createElement('canvas')
+      if (off.width !== w) off.width = w
+      if (off.height !== h) off.height = h
+      const octx = off.getContext('2d')
+      if (!octx) return
+      octx.clearRect(0, 0, w, h)
+      octx.globalCompositeOperation = 'source-over'
+      drawImageCover(octx, img, { x: 0, y: 0, w, h }, opts.focusX, opts.focusY, opts.zoom)
+      const g = octx.createLinearGradient(0, h - feather, 0, h)
       g.addColorStop(0, 'rgba(0,0,0,1)')
       g.addColorStop(1, 'rgba(0,0,0,0)')
       octx.globalCompositeOperation = 'destination-in'
       octx.fillStyle = g
-      octx.fillRect(0, 0, off.width, off.height)
+      octx.fillRect(0, 0, w, h)
       octx.globalCompositeOperation = 'source-over'
-      ctx.save()
-      roundRectPath(ctx, r, radius)
-      ctx.clip()
-      ctx.drawImage(off, r.x, r.y, r.w, r.h)
-      ctx.restore()
+      featheredCache = { key: cacheKey, canvas: off }
     }
+    ctx.save()
+    roundRectPath(ctx, r, radius)
+    ctx.clip()
+    ctx.drawImage(off, r.x, r.y, r.w, r.h)
+    ctx.restore()
     return
   }
 
